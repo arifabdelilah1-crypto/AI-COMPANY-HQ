@@ -92,8 +92,28 @@ async function refresh() {
     const row = node('article', undefined, 'row');
     row.append(node('h3', mission.title), node('p', mission.objective),
       node('p', [departmentNames.get(mission.department_id), mission.priority, mission.status].join(' · ')));
+    const plan = data.plans?.[mission.id];
+    if (plan) {
+      const details = node('details', undefined, 'card');
+      details.open = true;
+      details.append(node('summary', 'Alex’s plan · ' + plan.mode));
+      const list = node('ol');
+      for (const assignment of plan.assignments) {
+        const item = node('li');
+        item.append(node('strong', assignment.owner), node('p', assignment.deliverable),
+          node('p', 'Acceptance: ' + assignment.acceptance));
+        if (assignment.dependency) item.append(node('p', 'Dependency: ' + assignment.dependency));
+        list.append(item);
+      }
+      details.append(list, node('p', plan.review));
+      row.append(details);
+    }
     if (mission.status === 'Open') {
       const actions = node('div', undefined, 'actions');
+      actions.append(action(plan ? 'Regenerate plan' : 'Generate plan', async () => {
+        await rpc('generate_plan', { id: mission.id });
+        await refresh();
+      }));
       for (const [label, status] of [['Complete','Completed'],['Cancel','Cancelled']]) {
         actions.append(action(label, async () => {
           await rpc('close_mission', { id: mission.id, status });
@@ -129,7 +149,7 @@ async function refresh() {
     card.append(node('h3', department.name), node('p', department.stage));
     return card;
   });
-  const activityLabels = { create_mission: 'Mission created', close_mission: 'Mission closed', update_employee: 'Employee updated' };
+  const activityLabels = { generate_plan: 'Alex’s plan saved', create_mission: 'Mission created', close_mission: 'Mission closed', update_employee: 'Employee updated' };
   fill('activity', data.activity, (entry) => node('p',
     activityLabels[entry.action] + ' · ' + new Date(entry.created_at).toLocaleString(), 'row'), 'No activity yet.');
 }
