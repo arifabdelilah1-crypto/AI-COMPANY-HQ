@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Company HQ</title><link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script>
+</head>
+<body>
+<aside><a class="brand" href="#overview">AI<span>HQ</span> <strong>Company HQ</strong></a><nav hidden>
+<a href="#overview">Overview</a><a href="#missions">Missions</a><a href="#employees">Employees</a><a href="#portfolio">Portfolio</a>
+</nav><div class="aside-actions"><button id="theme" class="quiet" type="button">Switch theme</button><button id="logout" class="quiet" type="button" hidden>Sign out</button></div></aside>
+<main>
+<p id="notice" role="status" hidden></p>
+<section id="signin" class="panel sign-in">
+<p class="label">CEO workspace</p><h1>Sign in to Company HQ</h1>
+<form id="login"><label>Email<input name="email" type="email" autocomplete="username" required></label>
+<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+<button type="submit">Sign in</button></form>
+</section>
+<div id="dashboard" hidden>
+<header id="overview"><p class="label">CEO workspace</p><h1>Company overview</h1><p id="execution"></p></header>
+<div class="metrics" id="metrics"></div>
+<section id="missions" class="panel"><div class="section-head"><h2>Missions</h2><button id="new-mission" type="button">New mission</button></div>
+<form id="mission-form" hidden><label>Title<input name="title" maxlength="120" required></label>
+<label>Objective<textarea name="objective" maxlength="4000" required></textarea></label>
+<div class="columns"><label>Department<select name="department_id" required></select></label>
+<label>Priority<select name="priority"><option>Normal</option><option>High</option><option>Urgent</option></select></label></div>
+<button type="submit">Create mission</button></form><div id="mission-list"></div></section>
+<section id="employees" class="panel"><h2>Employees</h2><div class="grid" id="employee-list"></div></section>
+<section id="portfolio" class="panel"><h2>Business portfolio</h2><div class="grid" id="department-list"></div></section>
+<section class="panel"><h2>Recent activity</h2><div id="activity"></div></section>
+</div></main></body></html>
