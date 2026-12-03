@@ -85,9 +85,9 @@ async function refresh() {
   dashboardData = data;
   const count = data.gemini_runs_remaining ?? 0;
   byId('execution').textContent = data.execution_paused
-    ? 'Gemini paused' : count === 1 ? '1 Gemini run available' : count + ' Gemini runs available';
+    ? 'Model planning paused' : count === 1 ? '1 model run available' : count + ' model runs available';
   fill('metrics', [['Open missions', data.open_missions], ['Employee profiles', data.employees.length],
-    ['Departments', data.departments.length], ['Gemini runs', data.execution_paused ? 'Paused' : count]], ([label, value]) => {
+    ['Departments', data.departments.length], ['Model runs', data.execution_paused ? 'Paused' : count]], ([label, value]) => {
     const metric = node('div', undefined, 'metric');
     metric.append(node('small', label), node('strong', value));
     return metric;
@@ -138,19 +138,24 @@ function renderMissions() {
         await rpc('generate_plan', { id: mission.id });
         await refresh();
       }));
-      const gemini = node('button', 'Generate with Gemini');
-      gemini.type = 'button';
-      gemini.disabled = data.execution_paused || !data.gemini_runs_remaining;
-      gemini.addEventListener('click', () => {
-        if (busy) return;
-        pendingGemini = { id: mission.id, button: gemini };
-        byId('gemini-mission').textContent = mission.title;
-        byId('gemini-dialog').returnValue = '';
-        byId('gemini-dialog').showModal();
-      });
-      actions.prepend(gemini);
-      if (gemini.disabled) row.append(node('p', data.execution_paused
-        ? 'Gemini is paused. Rules-based planning is available.' : 'No Gemini runs left. Rules-based planning is available.', 'mission-meta'));
+      const unavailable = data.execution_paused || !data.gemini_runs_remaining;
+      for (const [provider, label] of [['gemini', 'Gemini'], ['deepseek', 'DeepSeek']].reverse()) {
+        const button = node('button', 'Generate with ' + label, provider === 'deepseek' ? 'quiet' : undefined);
+        button.type = 'button';
+        button.disabled = unavailable;
+        button.addEventListener('click', () => {
+          if (busy) return;
+          pendingGemini = { id: mission.id, button, provider, label };
+          byId('gemini-title').textContent = 'Generate with ' + label;
+          byId('provider-name').textContent = label;
+          byId('gemini-mission').textContent = mission.title;
+          byId('gemini-dialog').returnValue = '';
+          byId('gemini-dialog').showModal();
+        });
+        actions.prepend(button);
+      }
+      if (unavailable) row.append(node('p', data.execution_paused
+        ? 'Model planning is paused. Rules-based planning is available.' : 'No model runs left. Rules-based planning is available.', 'mission-meta'));
       for (const [label, status] of [['Complete','Completed'],['Cancel','Cancelled']]) {
         actions.append(action(label, async () => {
           await rpc('close_mission', { id: mission.id, status });
@@ -247,7 +252,7 @@ byId('gemini-dialog').addEventListener('close', () => {
   if (!selection || byId('gemini-dialog').returnValue !== 'approve') return;
   perform(selection.button, async () => {
     try {
-      await request('/functions/v1/hq-alex-plan', { missionId: selection.id, approve: true, nonSensitive: true });
+      await request('/functions/v1/hq-alex-plan', { missionId: selection.id, provider: selection.provider, approve: true, nonSensitive: true });
     } catch (error) {
       if (accessToken) await refresh().catch(() => {});
       throw error;
@@ -255,7 +260,7 @@ byId('gemini-dialog').addEventListener('close', () => {
     await refresh();
     const draft = byId('plan-' + selection.id);
     if (draft) draft.open = true;
-  }, { working: 'Alex is drafting in Gemini…', success: 'Gemini draft saved.' });
+  }, { working: 'Alex is drafting with ' + selection.label + '…', success: selection.label + ' draft saved.' });
 });
 byId('gemini-dialog').addEventListener('cancel', () => {
   pendingGemini = undefined;

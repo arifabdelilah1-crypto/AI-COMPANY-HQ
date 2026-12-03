@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Company HQ</title><link rel="stylesheet" href="style.css?v=dashboard-polish"><script type="module" src="app.js?v=dashboard-signin-fix"></script>
+<title>AI Company HQ</title><link rel="stylesheet" href="style.css?v=dashboard-polish"><script type="module" src="app.js?v=deepseek-choice"></script>
 </head>
 <body>
 <aside><a class="brand" href="#overview">AI<span>HQ</span> <strong>Company HQ</strong></a><nav hidden>
@@ -33,6 +33,6 @@
 </div></main>
 <dialog id="gemini-dialog" aria-labelledby="gemini-title"><form method="dialog">
 <h2 id="gemini-title">Generate with Gemini</h2><p id="gemini-mission"></p>
-<p>This uses one Gemini attempt. The mission, Alex’s instructions, and employee roles go to Google. Continue only if they contain no personal, confidential, or sensitive information.</p>
+<p>This uses one approved model attempt. The mission, Alex’s instructions, and employee roles go to <strong id="provider-name">the selected provider</strong>. Continue only if they contain no personal, confidential, or sensitive information.</p>
 <div class="actions"><button value="cancel" class="quiet" autofocus>Cancel</button><button value="approve">Generate draft</button></div>
 </form></dialog></body></html>

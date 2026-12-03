@@ -50,7 +50,9 @@ Deno.serve(async (request) => {
     if (input?.approve !== true || input?.nonSensitive !== true || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(input.missionId)) {
       return response({ message: "Choose a mission and confirm it contains only non-sensitive information." }, 400);
     }
-    const reservation = await rpc("hq_reserve_alex_run", { ceo: user.id, mission: input.missionId });
+    const provider = input.provider ?? "gemini";
+    if (provider !== "gemini" && provider !== "deepseek") return response({ message: "Choose Gemini or DeepSeek." }, 400);
+    const reservation = await rpc("hq_reserve_provider_run", { ceo: user.id, mission: input.missionId, selected_provider: provider });
     const context = await reservation.json();
     if (!reservation.ok) {
       const message = ["42501", "22023"].includes(context.code) ? context.message : "Could not reserve a planning run.";
@@ -82,7 +84,7 @@ Deno.serve(async (request) => {
         input_count: usage?.promptTokenCount ?? null, output_count: usage?.candidatesTokenCount ?? null,
       }).catch(() => {});
     }
-    const known = ["HQ did not authorize this planning run.", "The mission and playbook exceed the Gemini request limit.", "YouTube Control’s Gemini key could not be loaded.", "YouTube Control has no Gemini key configured.", "Gemini quota is unavailable.", "Gemini rejected the planning request.", "The Gemini relay could not complete the request.", "Gemini quota is unavailable. Use the rules-based planner or try again later.", "Mission and instructions are too long for a Gemini planning run.",
+    const known = ["The mission and playbook exceed the provider request limit.", "YouTube Control’s DeepSeek key could not be loaded.", "YouTube Control has no DeepSeek key configured.", "DeepSeek quota is unavailable.", "DeepSeek balance is insufficient.", "Gemini balance is insufficient.", "DeepSeek rejected the planning request.", "The provider relay could not complete the request.", "HQ did not authorize this planning run.", "The mission and playbook exceed the Gemini request limit.", "YouTube Control’s Gemini key could not be loaded.", "YouTube Control has no Gemini key configured.", "Gemini quota is unavailable.", "Gemini rejected the planning request.", "The Gemini relay could not complete the request.", "Gemini quota is unavailable. Use the rules-based planner or try again later.", "Mission and instructions are too long for a Gemini planning run.",
       "The model provider could not complete the request.", "The model did not return a complete plan.",
       "The plan failed validation.", "The plan could not be saved."];
     return response({ message: known.includes(error.message) ? error.message : "Alex’s planning request failed." }, 502);

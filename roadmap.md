@@ -17,6 +17,8 @@ Last updated December 3, 2026.
 
 | Dashboard usability | Complete | Added mission search and filters, visible Gemini allowance, an in-dashboard confirmation dialog, and clearer progress and error feedback. |
 
+| DeepSeek planning option | Complete | Added DeepSeek Flash beside Gemini, reusing YouTube Control’s server-side key path and the one-use authorization. Live DeepSeek billing remains untested. |
+
 ## Next milestone — give Emma read-only Search Console evidence
 
 1. Verify the existing Réseau de Control read-only Search Console data contract and estimate its freshness.

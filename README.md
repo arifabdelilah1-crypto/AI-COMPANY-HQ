@@ -10,10 +10,12 @@ Apply the versioned migration to the existing Réseau de Control project. In the
 
 The dashboard calls `public.ai_company_hq`. It validates explicit CEO membership on every request. The private schema has no browser grants. No provider calls, integrations, or background workers are enabled.
 
-## Alex’s Gemini planning
+## Alex’s provider planning
 
 HQ uses the Gemini key already saved in YouTube Control’s AI Keys settings. The `hq-gemini-relay` function runs in YouTube Control and uses its existing server-only key lookup. Deploy `hq-alex-plan` in Réseau de Control and `hq-gemini-relay` in YouTube Control.
 
 The CEO confirms the selected mission contains only non-sensitive information before sending it to Gemini. Each run consumes one approved attempt. HQ supplies the relay with a single-use reservation bound to the CEO; the relay fetches mission context from HQ and sends one request to Gemini 3.1 Flash-Lite. The key stays in YouTube Control. There is no retry or provider fallback.
 
 To authorize another manual attempt, set `company_hq.settings.alex_paid_runs_remaining` to the authorized count and verify execution is unpaused. Gemini charges follow the existing Google project’s billing settings. Use the rules-based planner for confidential missions. Usage and run status are recorded in `company_hq.alex_plan_runs`.
+
+HQ also supports DeepSeek Flash with thinking disabled. The relay uses YouTube Control’s existing `DEEPSEEK_API_KEY`, with a server-side Vault lookup if the environment secret is absent. Gemini and DeepSeek share the manual HQ allowance. Each request is bound to the selected provider, with no automatic retry or fallback to a different provider.

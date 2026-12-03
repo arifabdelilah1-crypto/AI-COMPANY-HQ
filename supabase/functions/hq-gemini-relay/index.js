@@ -42,28 +42,49 @@ Deno.serve(async (request) => {
     });
     if (!claim.ok) return reply("HQ did not authorize this planning run.", 403);
     const context = await claim.json();
-    const body = JSON.stringify({
+    const deepseek = context.provider === "deepseek";
+    const body = JSON.stringify(deepseek ? {
+      model: "deepseek-flash", max_tokens: 1500, thinking: { type: "disabled" },
+      response_format: { type: "json_object" },
+      messages: [{ role: "system", content: system + ' Return JSON like {"review":"CEO review","assignments":[{"owner":"Alex","deliverable":"Plan","acceptance":"Verified evidence","dependency":"None"}]}.' },
+        { role: "user", content: JSON.stringify(context) }],
+    } : {
       systemInstruction: { parts: [{ text: system }] },
       contents: [{ role: "user", parts: [{ text: JSON.stringify(context) }] }],
       generationConfig: { maxOutputTokens: 1500, responseMimeType: "application/json",
         responseJsonSchema: planSchema, thinkingConfig: { thinkingLevel: "MINIMAL" } },
     });
-    if (new TextEncoder().encode(body).length > 12000) return reply("The mission and playbook exceed the Gemini request limit.", 413);
-    const keyResponse = await fetch(youtubeUrl + "/rest/v1/rpc/ai_key_for", {
-      method: "POST",
-      headers: { apikey: youtubeServiceKey, Authorization: "Bearer " + youtubeServiceKey, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_provider: "gemini" }), signal: AbortSignal.timeout(6000),
-    });
-    if (!keyResponse.ok) return reply("YouTube Control’s Gemini key could not be loaded.", 503);
-    const key = await keyResponse.json();
-    if (typeof key !== "string" || !key) return reply("YouTube Control has no Gemini key configured.", 503);
-    const result = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
-      method: "POST", headers: { "x-goog-api-key": key, "Content-Type": "application/json" },
+    if (new TextEncoder().encode(body).length > 12000) return reply("The mission and playbook exceed the provider request limit.", 413);
+    const provider = deepseek ? "DeepSeek" : "Gemini";
+    let key = deepseek ? Deno.env.get("DEEPSEEK_API_KEY") : undefined;
+    if (!key) {
+      const keyResponse = await fetch(youtubeUrl + "/rest/v1/rpc/ai_key_for", {
+        method: "POST",
+        headers: { apikey: youtubeServiceKey, Authorization: "Bearer " + youtubeServiceKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_provider: deepseek ? "deepseek" : "gemini" }), signal: AbortSignal.timeout(6000),
+      });
+      if (!keyResponse.ok) return reply("YouTube Control’s " + provider + " key could not be loaded.", 503);
+      key = await keyResponse.json();
+    }
+    if (typeof key !== "string" || !key) return reply("YouTube Control has no " + provider + " key configured.", 503);
+    const endpoint = deepseek ? "https://api.deepseek.com/chat/completions"
+      : "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent";
+    const credential = deepseek ? { Authorization: "Bearer " + key } : { "x-goog-api-key": key };
+    const result = await fetch(endpoint, {
+      method: "POST", headers: { ...credential, "Content-Type": "application/json" },
       body, signal: AbortSignal.timeout(25000),
     });
-    if (result.status === 429) return reply("Gemini quota is unavailable.", 429);
-    if (!result.ok) return reply("Gemini rejected the planning request.", 502);
+    if (result.status === 429) return reply(provider + " quota is unavailable.", 429);
+    if (result.status === 402) return reply(provider + " balance is insufficient.", 402);
+    if (!result.ok) return reply(provider + " rejected the planning request.", 502);
     const completion = await result.json();
+    if (deepseek) {
+      const choice = completion.choices?.[0];
+      return Response.json({ text: choice?.finish_reason === "stop" ? choice.message?.content : null,
+        usage: { promptTokenCount: completion.usage?.prompt_tokens,
+          candidatesTokenCount: completion.usage?.completion_tokens } },
+        { headers: { "Cache-Control": "no-store" } });
+    }
     const choice = completion.candidates?.[0];
     const text = choice?.content?.parts?.filter((part) => !part.thought).map((part) => part.text ?? "").join("");
     return Response.json({ text: choice?.finishReason === "STOP" ? text : null,
@@ -71,6 +92,6 @@ Deno.serve(async (request) => {
         candidatesTokenCount: completion.usageMetadata?.candidatesTokenCount } },
       { headers: { "Cache-Control": "no-store" } });
   } catch {
-    return reply("The Gemini relay could not complete the request.", 502);
+    return reply("The provider relay could not complete the request.", 502);
   }
 });
