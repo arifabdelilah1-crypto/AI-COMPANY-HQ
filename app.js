@@ -3,6 +3,9 @@ const publishableKey = "sb_publishable_ONExiZZVqMmaEPkJfXGEPw_J1ohmmpV";
 const byId = (id) => document.getElementById(id);
 let accessToken = '';
 let busy = false;
+let dashboardData;
+let pendingGemini;
+let missionFilter = 'All';
 
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -20,6 +23,9 @@ function notice(message, error = false) {
 
 function signedOut() {
   accessToken = '';
+  dashboardData = undefined;
+  pendingGemini = undefined;
+  if (byId('gemini-dialog').open) byId('gemini-dialog').close();
   byId('dashboard').hidden = true;
   byId('signin').hidden = false;
   byId('logout').hidden = true;
@@ -33,7 +39,7 @@ async function request(path, data) {
   const headers = { apikey: publishableKey, 'Content-Type': 'application/json' };
   if (accessToken) headers.Authorization = 'Bearer ' + accessToken;
   const response = await fetch(base + path, {
-    method: 'POST', headers, body: JSON.stringify(data), signal: AbortSignal.timeout(15000)
+    method: 'POST', headers, body: JSON.stringify(data), signal: AbortSignal.timeout(path.startsWith('/functions/') ? 60000 : 15000)
   });
   const result = await response.json();
   if (response.status === 401 || response.status === 403) signedOut();
@@ -45,17 +51,17 @@ function rpc(action, payload = {}) {
   return request('/rest/v1/rpc/ai_company_hq', { action, payload });
 }
 
-async function perform(button, callback) {
+async function perform(button, callback, { working = 'Working…', success = '' } = {}) {
   if (busy) return;
   busy = true;
   button.disabled = true;
   byId('logout').disabled = true;
-  notice('Working…');
+  notice(working);
   try {
     await callback();
-    notice('');
+    notice(success);
   } catch (error) {
-    notice(error.message, true);
+    notice(error.name === 'TimeoutError' ? 'The request timed out. Refresh the mission before trying again.' : error.message, true);
   } finally {
     button.disabled = false;
     byId('logout').disabled = false;
@@ -76,10 +82,12 @@ function fill(id, values, render, empty) {
 
 async function refresh() {
   const data = await rpc('dashboard');
-  const departmentNames = new Map(data.departments.map((d) => [d.id, d.name]));
-  byId('execution').textContent = 'Automated execution ' + (data.execution_paused ? 'paused' : 'enabled');
+  dashboardData = data;
+  const count = data.gemini_runs_remaining ?? 0;
+  byId('execution').textContent = data.execution_paused
+    ? 'Gemini paused' : count === 1 ? '1 Gemini run available' : count + ' Gemini runs available';
   fill('metrics', [['Open missions', data.open_missions], ['Employee profiles', data.employees.length],
-    ['Departments', data.departments.length], ['Financial data', 'Unconnected']], ([label, value]) => {
+    ['Departments', data.departments.length], ['Gemini runs', data.execution_paused ? 'Paused' : count]], ([label, value]) => {
     const metric = node('div', undefined, 'metric');
     metric.append(node('small', label), node('strong', value));
     return metric;
@@ -88,14 +96,30 @@ async function refresh() {
   const selection = select.value;
   select.replaceChildren(...data.departments.map((d) => new Option(d.name, d.id)));
   if (departmentNames.has(selection)) select.value = selection;
-  fill('mission-list', data.missions, (mission) => {
+  renderMissions();
+  renderEmployees(data);
+}
+
+function renderMissions() {
+  if (!dashboardData) return;
+  const data = dashboardData;
+  const names = new Map(data.departments.map((department) => [department.id, department.name]));
+  const filter = byId('mission-search').value.trim().toLowerCase();
+  const visible = data.missions.filter((mission) =>
+    (missionFilter === 'All' || mission.status === missionFilter) &&
+    [mission.title, mission.objective, names.get(mission.department_id)].join(' ').toLowerCase().includes(filter));
+  byId('mission-count').textContent = visible.length + (visible.length === 1 ? ' mission' : ' missions');
+  fill('mission-list', visible, (mission) => {
     const row = node('article', undefined, 'row');
-    row.append(node('h3', mission.title), node('p', mission.objective),
-      node('p', [departmentNames.get(mission.department_id), mission.priority, mission.status].join(' · ')));
+    const heading = node('div', undefined, 'mission-heading');
+    heading.append(node('h3', mission.title), node('span', mission.status, 'status-pill'));
+    const meta = node('p', names.get(mission.department_id) + ' · ' + mission.priority, 'mission-meta');
+    row.append(heading, meta, node('p', mission.objective));
     const plan = data.plans?.[mission.id];
     if (plan) {
       const details = node('details', undefined, 'card');
-      details.open = true;
+      details.id = 'plan-' + mission.id;
+      details.open = visible.length === 1;
       details.append(node('summary', 'Alex’s plan · ' + plan.mode));
       const list = node('ol');
       for (const assignment of plan.assignments) {
@@ -114,12 +138,19 @@ async function refresh() {
         await rpc('generate_plan', { id: mission.id });
         await refresh();
       }));
-      actions.append(action('Generate with Gemini', async () => {
-        const approved = window.confirm('Send this mission, Alex’s instructions, and the employee roles to Gemini? Only continue if they contain no personal, confidential, or sensitive information. Free-tier input may be used to improve Google products. On a prepaid project, this uses one approved attempt from your existing credits.');
-        if (!approved) return;
-        await request('/functions/v1/hq-alex-plan', { missionId: mission.id, approve: true, nonSensitive: true });
-        await refresh();
-      }));
+      const gemini = node('button', 'Generate with Gemini');
+      gemini.type = 'button';
+      gemini.disabled = data.execution_paused || !data.gemini_runs_remaining;
+      gemini.addEventListener('click', () => {
+        if (busy) return;
+        pendingGemini = { id: mission.id, button: gemini };
+        byId('gemini-mission').textContent = mission.title;
+        byId('gemini-dialog').returnValue = '';
+        byId('gemini-dialog').showModal();
+      });
+      actions.prepend(gemini);
+      if (gemini.disabled) row.append(node('p', data.execution_paused
+        ? 'Gemini is paused. Rules-based planning is available.' : 'No Gemini runs left. Rules-based planning is available.', 'mission-meta'));
       for (const [label, status] of [['Complete','Completed'],['Cancel','Cancelled']]) {
         actions.append(action(label, async () => {
           await rpc('close_mission', { id: mission.id, status });
@@ -129,7 +160,10 @@ async function refresh() {
       row.append(actions);
     }
     return row;
-  }, 'No missions yet.');
+  }, data.missions.length ? 'No missions match your filters.' : 'No missions yet. Create one to get started.');
+}
+
+function renderEmployees(data) {
   fill('employee-list', data.employees, (employee) => {
     const card = node('article', undefined, 'card');
     card.append(node('h3', employee.name), node('p', employee.role),
@@ -183,6 +217,8 @@ byId('logout').addEventListener('click', () => perform(byId('logout'), async () 
 byId('new-mission').addEventListener('click', () => {
   const form = byId('mission-form');
   form.hidden = !form.hidden;
+  byId('new-mission').textContent = form.hidden ? 'New mission' : 'Close form';
+  byId('new-mission').setAttribute('aria-expanded', String(!form.hidden));
   if (!form.hidden) form.elements.title.focus();
 });
 byId('mission-form').addEventListener('submit', (event) => {
@@ -192,9 +228,47 @@ byId('mission-form').addEventListener('submit', (event) => {
     await rpc('create_mission', Object.fromEntries(new FormData(form)));
     form.reset();
     form.hidden = true;
+    byId('new-mission').textContent = 'New mission';
+    byId('new-mission').setAttribute('aria-expanded', 'false');
+    missionFilter = 'All';
+    byId('mission-status').value = 'All';
+    byId('mission-search').value = '';
     await refresh();
   });
 });
+byId('mission-search').addEventListener('input', renderMissions);
+byId('mission-status').addEventListener('change', (event) => {
+  missionFilter = event.target.value;
+  renderMissions();
+});
+byId('gemini-dialog').addEventListener('close', () => {
+  const selection = pendingGemini;
+  pendingGemini = undefined;
+  if (!selection || byId('gemini-dialog').returnValue !== 'approve') return;
+  perform(selection.button, async () => {
+    try {
+      await request('/functions/v1/hq-alex-plan', { missionId: selection.id, approve: true, nonSensitive: true });
+    } catch (error) {
+      if (accessToken) await refresh().catch(() => {});
+      throw error;
+    }
+    await refresh();
+    const draft = byId('plan-' + selection.id);
+    if (draft) draft.open = true;
+  }, { working: 'Alex is drafting in Gemini…', success: 'Gemini draft saved.' });
+});
+byId('gemini-dialog').addEventListener('cancel', () => {
+  pendingGemini = undefined;
+});
+function updateNavigation() {
+  const current = location.hash || '#overview';
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.hash === current) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
+}
+window.addEventListener('hashchange', updateNavigation);
+updateNavigation();
 const root = document.documentElement;
 root.dataset.theme = localStorage.getItem('hq-theme') || 'dark';
 byId('theme').addEventListener('click', () => {

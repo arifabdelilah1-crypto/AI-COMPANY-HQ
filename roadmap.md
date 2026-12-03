@@ -15,6 +15,8 @@ Last updated December 3, 2026.
 | Read-only business integrations | Planned | Start with Search Console through Réseau de Control. Verify the data contract and account permissions before connecting YouTube Control, KDP, or other business systems. |
 | Controlled operations | Planned | Add execution limits, cost tracking, emergency stop enforcement, and approval gates. Validate manually triggered runs before enabling schedules or external write actions. |
 
+| Dashboard usability | Complete | Added mission search and filters, visible Gemini allowance, an in-dashboard confirmation dialog, and clearer progress and error feedback. |
+
 ## Next milestone — give Emma read-only Search Console evidence
 
 1. Verify the existing Réseau de Control read-only Search Console data contract and estimate its freshness.

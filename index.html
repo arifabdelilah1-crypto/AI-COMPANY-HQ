@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Company HQ</title><link rel="stylesheet" href="style.css"><script type="module" src="app.js?v=alex-gemini-prepay"></script>
+<title>AI Company HQ</title><link rel="stylesheet" href="style.css?v=dashboard-polish"><script type="module" src="app.js?v=dashboard-polish"></script>
 </head>
 <body>
 <aside><a class="brand" href="#overview">AI<span>HQ</span> <strong>Company HQ</strong></a><nav hidden>
@@ -19,13 +19,20 @@
 <div id="dashboard" hidden>
 <header id="overview"><p class="label">CEO workspace</p><h1>Company overview</h1><p id="execution"></p></header>
 <div class="metrics" id="metrics"></div>
-<section id="missions" class="panel"><div class="section-head"><h2>Missions</h2><button id="new-mission" type="button">New mission</button></div>
+<section id="missions" class="panel"><div class="section-head"><h2>Missions</h2><button id="new-mission" type="button" aria-controls="mission-form" aria-expanded="false">New mission</button></div>
 <form id="mission-form" hidden><label>Title<input name="title" maxlength="120" required></label>
 <label>Objective<textarea name="objective" maxlength="4000" required></textarea></label>
 <div class="columns"><label>Department<select name="department_id" required></select></label>
 <label>Priority<select name="priority"><option>Normal</option><option>High</option><option>Urgent</option></select></label></div>
-<button type="submit">Create mission</button></form><div id="mission-list"></div></section>
+<button type="submit">Create mission</button></form><div class="mission-tools"><label>Search missions<input id="mission-search" type="search" placeholder="Title, objective, or department"></label>
+<label>Status<select id="mission-status"><option>All</option><option>Open</option><option>Completed</option><option>Cancelled</option></select></label>
+<p id="mission-count" aria-live="polite"></p></div><div id="mission-list"></div></section>
 <section id="employees" class="panel"><h2>Employees</h2><div class="grid" id="employee-list"></div></section>
 <section id="portfolio" class="panel"><h2>Business portfolio</h2><div class="grid" id="department-list"></div></section>
 <section class="panel"><h2>Recent activity</h2><div id="activity"></div></section>
-</div></main></body></html>
+</div></main>
+<dialog id="gemini-dialog" aria-labelledby="gemini-title"><form method="dialog">
+<h2 id="gemini-title">Generate with Gemini</h2><p id="gemini-mission"></p>
+<p>This uses one Gemini attempt. The mission, Alex’s instructions, and employee roles go to Google. Continue only if they contain no personal, confidential, or sensitive information.</p>
+<div class="actions"><button value="cancel" class="quiet" autofocus>Cancel</button><button value="approve">Generate draft</button></div>
+</form></dialog></body></html>
