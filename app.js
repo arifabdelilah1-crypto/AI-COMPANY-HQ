@@ -115,7 +115,7 @@ async function refresh() {
         await refresh();
       }));
       actions.append(action('Generate with Gemini', async () => {
-        const approved = window.confirm('Send this mission, Alex’s instructions, and the employee roles to Gemini? Only continue if they contain no personal, confidential, or sensitive information. Free-tier input may be used to improve Google products.');
+        const approved = window.confirm('Send this mission, Alex’s instructions, and the employee roles to Gemini? Only continue if they contain no personal, confidential, or sensitive information. Free-tier input may be used to improve Google products. On a prepaid project, this uses one approved attempt from your existing credits.');
         if (!approved) return;
         await request('/functions/v1/hq-alex-plan', { missionId: mission.id, approve: true, nonSensitive: true });
         await refresh();

@@ -10,8 +10,9 @@ const response = (body, status = 200) => Response.json(body, { status, headers }
 const supabaseUrl = Deno.env.get("SUPABASE_URL");
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-const geminiKey = Deno.env.get("HQ_GEMINI_API_KEY");
-const freeTierConfirmed = Deno.env.get("HQ_GEMINI_FREE_TIER_CONFIRMED") === "true";
+const freeTierKey = Deno.env.get("HQ_GEMINI_FREE_TIER_CONFIRMED") === "true"
+  ? Deno.env.get("HQ_GEMINI_API_KEY") : undefined;
+const geminiKey = freeTierKey || Deno.env.get("HQ_GEMINI_PREPAID_API_KEY");
 const model = "gemini-3.1-flash-lite";
 const system = [
   "Draft a mission plan for CEO review using the mission, employee roster and Alex's instructions.",
@@ -68,8 +69,8 @@ Deno.serve(async (request) => {
     });
     if (!auth.ok) return response({ message: "Sign in to HQ first." }, 401);
     const user = await auth.json();
-    if (!geminiKey || !freeTierConfirmed) {
-      return response({ message: "Gemini is disabled until a Free Tier project and key are confirmed." }, 503);
+    if (!geminiKey) {
+      return response({ message: "Gemini is disabled until a Free Tier or prepaid key is configured." }, 503);
     }
     let input;
     try { input = await request.json(); } catch { return response({ message: "Invalid request." }, 400); }
