@@ -114,10 +114,10 @@ async function refresh() {
         await rpc('generate_plan', { id: mission.id });
         await refresh();
       }));
-      actions.append(action('Generate with OpenAI', async () => {
-        const approved = window.confirm('Send this mission, Alex’s instructions, and the active employee roster to OpenAI? This can use one approved paid run.');
+      actions.append(action('Generate with Gemini', async () => {
+        const approved = window.confirm('Send this mission, Alex’s instructions, and the employee roles to Gemini? Only continue if they contain no personal, confidential, or sensitive information. Free-tier input may be used to improve Google products.');
         if (!approved) return;
-        await request('/functions/v1/hq-alex-plan', { missionId: mission.id, approve: true });
+        await request('/functions/v1/hq-alex-plan', { missionId: mission.id, approve: true, nonSensitive: true });
         await refresh();
       }));
       for (const [label, status] of [['Complete','Completed'],['Cancel','Cancelled']]) {

@@ -10,10 +10,10 @@ Apply the versioned migration to the existing Réseau de Control project. In the
 
 The dashboard calls `public.ai_company_hq`. It validates explicit CEO membership on every request. The private schema has no browser grants. No provider calls, integrations, or background workers are enabled.
 
-## Alex’s provider-backed planning
+## Alex’s Gemini planning
 
-The rules-based planner is available without a provider. The separate OpenAI action sends the selected mission, Alex’s saved instructions, and the unpaused employee roster to the provider after CEO confirmation. The model drafts a plan for review and has no dispatch, publishing, or production tools.
+Use the rules-based planner for confidential missions. The Gemini action sends the mission, Alex’s instructions, and employee names and roles after the CEO confirms they contain only non-sensitive information. Review [Google’s terms for unpaid services](https://ai.google.dev/gemini-api/terms).
 
-Deploy the `hq-alex-plan` Edge Function and set `HQ_OPENAI_API_KEY` in Supabase Edge Function secrets. After the CEO authorizes an allowance, an operator can set `company_hq.settings.alex_paid_runs_remaining` to that number and explicitly lift `execution_paused`. To stop new paid runs, set `execution_paused` to true. Each reservation consumes an approved run, including failures or timeouts. The function makes at most one provider request per reservation, with a 12,000-byte request limit and a 1,500-token completion limit. Review the model’s published rates before approving new runs. Keep the allowance at zero while onboarding.
+Confirm the Google AI Studio project is on the Free Tier with billing disabled. Set `HQ_GEMINI_API_KEY` and `HQ_GEMINI_FREE_TIER_CONFIRMED=true` in the HQ Supabase project’s Edge Function secrets. The confirmation flag is an operator attestation and does not query Cloud Billing. Remove the flag before enabling billing. HQ sends text to Gemini 3.1 Flash-Lite and has no provider fallback.
 
-Provider run status and reported token usage are stored in `company_hq.alex_plan_runs`. Provider errors leave the existing plan available.
+To enable one manual test, set `company_hq.settings.alex_paid_runs_remaining` to 1 and unpause execution. This existing counter now limits Gemini attempts, and each reservation consumes one slot. The initial allowance is zero. The run status and reported tokens are stored in `company_hq.alex_plan_runs`.
