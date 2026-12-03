@@ -31,3 +31,8 @@ nav a[aria-current=location]{background:var(--panel);box-shadow:inset .2rem 0 va
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:.9rem;width:min(32rem,calc(100% - 2rem));padding:1.25rem}
 dialog::backdrop{background:#080b13b0}dialog form{margin:0}dialog .actions{justify-content:flex-end}
 @media(max-width:560px){.mission-tools{grid-template-columns:minmax(0,1fr) minmax(6rem,.65fr)}#mission-count{grid-column:1/-1;text-align:left;margin:0}}
+
+.evidence{margin:.8rem 0}.evidence h4{margin:0 0 .35rem}.evidence a{color:var(--accent)}
+.evidence-scroll{overflow:auto;margin:.65rem 0}.evidence table{border-collapse:collapse;width:100%;font-size:.9rem}
+.evidence td,.evidence th{padding:.5rem .65rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.evidence td:first-child{min-width:12rem;overflow-wrap:anywhere}.evidence td:not(:first-child),.evidence th{white-space:nowrap}

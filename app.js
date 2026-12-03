@@ -100,6 +100,51 @@ async function refresh() {
   renderEmployees(data);
 }
 
+function evidenceTable(columns, rows) {
+  const wrapper = node('div', undefined, 'evidence-scroll');
+  const table = node('table');
+  const head = table.createTHead().insertRow();
+  for (const column of columns) {
+    const th = node('th', column);
+    th.scope = 'col';
+    head.append(th);
+  }
+  const body = table.createTBody();
+  for (const values of rows) {
+    const row = body.insertRow();
+    for (const value of values) {
+      const cell = row.insertCell();
+      if (typeof value === 'string') cell.textContent = value;
+      else cell.append(value);
+    }
+  }
+  wrapper.append(table);
+  return wrapper;
+}
+
+function showEvidence(container, report) {
+  const formatter = new Intl.NumberFormat();
+  container.replaceChildren(node('h4', 'Search Console evidence'),
+    node('p', report.start_date + ' to ' + report.end_date + ' · ' + report.source, 'mission-meta'));
+  const links = report.candidates.map((row) => {
+    const link = node('a', new URL(row.page).pathname);
+    link.href = row.page;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return [link, row.domain, formatter.format(row.impressions), formatter.format(row.clicks),
+      row.ctr_pct + '%', String(row.average_position), row.observed_days + '/28'];
+  });
+  if (links.length) container.append(evidenceTable(['Page','Site','Impressions','Clicks','CTR','Avg. position','Days seen'], links));
+  else container.append(node('p', 'No pages met the review criteria in this window.'));
+  container.append(node('p', 'Candidates are indexed articles ranked by impressions. The screening thresholds are at least 50 impressions, CTR below 3%, average position 3–20, and at least 14 days of page data for the site. Review search intent and the live page before proposing a change.', 'mission-meta'));
+  const coverage = node('details');
+  coverage.append(node('summary', 'Site coverage and data limits'));
+  coverage.append(node('p', 'The sync keeps a limited set of page rows per day. Days without rows are missing evidence, so these figures can be lower than full Search Console totals. The newest two complete Search Console dates are skipped because they may still change.', 'mission-meta'));
+  coverage.append(evidenceTable(['Site','Days with page rows','Last observed date'], report.coverage.map((row) =>
+    [row.domain, row.days_with_page_rows + '/28', row.last_observed_day || 'No rows'])));
+  container.append(coverage);
+}
+
 function renderMissions() {
   if (!dashboardData) return;
   const data = dashboardData;
@@ -131,6 +176,25 @@ function renderMissions() {
       }
       details.append(list, node('p', plan.review));
       row.append(details);
+    }
+    if (mission.department_id === 'recipes') {
+      const evidence = node('section', undefined, 'evidence card');
+      evidence.hidden = true;
+      const loadEvidence = action('View Search Console evidence', async () => {
+        if (!evidence.hidden) {
+          evidence.hidden = true;
+          loadEvidence.textContent = 'View Search Console evidence';
+        } else {
+          if (!evidence.childElementCount) {
+            showEvidence(evidence, await request('/rest/v1/rpc/hq_recipe_refresh_evidence', { mission_id: mission.id }));
+          }
+          evidence.hidden = false;
+          loadEvidence.textContent = 'Hide Search Console evidence';
+        }
+        loadEvidence.setAttribute('aria-expanded', String(!evidence.hidden));
+      });
+      loadEvidence.setAttribute('aria-expanded', 'false');
+      row.append(loadEvidence, evidence);
     }
     if (mission.status === 'Open') {
       const actions = node('div', undefined, 'actions');

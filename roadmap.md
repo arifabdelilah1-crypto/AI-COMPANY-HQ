@@ -19,11 +19,13 @@ Last updated December 3, 2026.
 
 | DeepSeek planning option | Complete | Added DeepSeek Flash beside Gemini, reusing YouTube Control’s server-side key path and the one-use authorization. Live DeepSeek billing remains untested. |
 
-## Next milestone — give Emma read-only Search Console evidence
+| Read-only Search Console evidence | Complete | Added a dated 28-day report to recipe missions, with a ranked review shortlist, source metrics, and per-site coverage. It reuses existing synced data and makes no model or WordPress calls. |
 
-1. Verify the existing Réseau de Control read-only Search Console data contract and estimate its freshness.
-2. Provide the recipe refresh mission with a dated 28-day report containing page URLs, impressions, clicks, and CTR.
-3. Review Emma’s three ranked candidates and Daniel’s evidence checks before authorizing any WordPress changes.
+## Next milestone — review the first recipe shortlist
+
+1. Open the dated evidence in the recipe refresh mission and inspect the candidate pages and their search intent.
+2. Draft proposed title, snippet, or content changes against the source metrics.
+3. Have Daniel verify the evidence and ask the CEO to approve individual changes before publication.
 
 **Done when** the CEO can reproduce the ranking from linked records and authorize individual refreshes.
 
