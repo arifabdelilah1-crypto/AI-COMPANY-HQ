@@ -95,7 +95,7 @@ async function refresh() {
   const select = byId('mission-form').elements.department_id;
   const selection = select.value;
   select.replaceChildren(...data.departments.map((d) => new Option(d.name, d.id)));
-  if (departmentNames.has(selection)) select.value = selection;
+  if (data.departments.some((department) => department.id === selection)) select.value = selection;
   renderMissions();
   renderEmployees(data);
 }
