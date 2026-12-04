@@ -6,6 +6,9 @@ let busy = false;
 let dashboardData;
 let pendingGemini;
 let missionFilter = 'All';
+let reviewLoad = 0;
+let reviewItems;
+const views = ['overview','review','missions','employees','portfolio'];
 
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -24,6 +27,10 @@ function notice(message, error = false) {
 function signedOut() {
   accessToken = '';
   dashboardData = undefined;
+  reviewItems = undefined;
+  reviewLoad += 1;
+  byId('review-screen').replaceChildren();
+  byId('home-review-count').textContent = 'Loading';
   pendingGemini = undefined;
   if (byId('gemini-dialog').open) byId('gemini-dialog').close();
   byId('dashboard').hidden = true;
@@ -98,6 +105,7 @@ async function refresh() {
   if (data.departments.some((department) => department.id === selection)) select.value = selection;
   renderMissions();
   renderEmployees(data);
+  loadReviewScreen();
 }
 
 function evidenceTable(columns, rows) {
@@ -145,12 +153,12 @@ function showEvidence(container, report) {
   container.append(coverage);
 }
 
-function showRecipeProposals(container, missionId, proposals) {
+function showRecipeProposals(container, missionId, proposals, isReviewPage = false) {
   container.replaceChildren(node('h4', 'Recipe refresh proposals'),
     node('p', 'Approval records your decision in HQ. It does not publish to WordPress.', 'mission-meta'));
   if (!proposals.length) container.append(node('p', 'No proposals have been prepared for this mission.'));
   for (const proposal of proposals) {
-    const card = node('article', undefined, 'row');
+    const card = node('article', undefined, isReviewPage ? 'review-item' : 'row');
     const link = node('a', proposal.page_name);
     link.href = proposal.page_url;
     link.target = '_blank';
@@ -173,14 +181,16 @@ function showRecipeProposals(container, missionId, proposals) {
           const next = await request('/rest/v1/rpc/hq_recipe_proposals', {
             mission: missionId, proposal: proposal.id, decision
           });
-          showRecipeProposals(container, missionId, next);
-          const updated = byId('proposal-' + proposal.id);
+          reviewItems = next;
+          updateReviewCount();
+          showRecipeProposals(container, missionId, next, isReviewPage);
+          const updated = byId((isReviewPage ? 'queue-proposal-' : 'proposal-') + proposal.id);
           updated?.focus();
         }));
       }
       card.append(actions);
     }
-    card.id = 'proposal-' + proposal.id;
+    card.id = (isReviewPage ? 'queue-proposal-' : 'proposal-') + proposal.id;
     card.tabIndex = -1;
     container.append(card);
   }
@@ -235,6 +245,13 @@ function renderMissions() {
         loadEvidence.setAttribute('aria-expanded', String(!evidence.hidden));
       });
       loadEvidence.setAttribute('aria-expanded', 'false');
+      if (mission.id === recipeReviewMission()?.id) {
+        const reviewLink = node('a', 'Review drafts', 'button-link');
+        reviewLink.href = '#review';
+        const topActions = node('div', undefined, 'actions');
+        topActions.append(reviewLink, loadEvidence);
+        row.append(topActions, evidence);
+      } else {
       const proposals = node('section', undefined, 'evidence card');
       proposals.hidden = true;
       const review = action('Review refresh proposals', async () => {
@@ -253,6 +270,7 @@ function renderMissions() {
       const evidenceActions = node('div', undefined, 'actions');
       evidenceActions.append(loadEvidence, review);
       row.append(evidenceActions, evidence, proposals);
+      }
     }
     if (mission.status === 'Open') {
       const actions = node('div', undefined, 'actions');
@@ -387,14 +405,65 @@ byId('gemini-dialog').addEventListener('close', () => {
 byId('gemini-dialog').addEventListener('cancel', () => {
   pendingGemini = undefined;
 });
-function updateNavigation() {
-  const current = location.hash || '#overview';
-  for (const link of document.querySelectorAll('nav a')) {
-    if (link.hash === current) link.setAttribute('aria-current', 'location');
-    else link.removeAttribute('aria-current');
+function recipeReviewMission() {
+  return dashboardData?.missions?.find((mission) => mission.department_id === 'recipes' &&
+    mission.title === 'Identify three recipe pages to refresh');
+}
+
+function updateReviewCount() {
+  if (!reviewItems) return;
+  const pending = reviewItems.filter((item) => item.status === 'Pending').length;
+  byId('home-review-count').textContent = pending
+    ? pending + (pending === 1 ? ' draft to review' : ' drafts to review')
+    : 'No pending drafts';
+}
+
+async function loadReviewScreen() {
+  const screen = byId('review-screen');
+  const mission = recipeReviewMission();
+  const load = ++reviewLoad;
+  if (!mission) {
+    reviewItems = [];
+    updateReviewCount();
+    screen.replaceChildren(node('p', 'There are no recipe drafts ready for review.'));
+    return;
+  }
+  if (!reviewItems) screen.replaceChildren(node('p', 'Loading recipe drafts…'));
+  try {
+    const drafts = await request('/rest/v1/rpc/hq_recipe_proposals', { mission: mission.id });
+    if (load !== reviewLoad) return;
+    reviewItems = drafts;
+    updateReviewCount();
+    showRecipeProposals(screen, mission.id, drafts, true);
+  } catch {
+    if (load !== reviewLoad) return;
+    byId('home-review-count').textContent = 'Open to retry';
+    const retry = node('button', 'Retry');
+    retry.type = 'button';
+    retry.addEventListener('click', loadReviewScreen);
+    screen.replaceChildren(node('p', 'Could not load drafts. Try again.'), retry);
   }
 }
-window.addEventListener('hashchange', updateNavigation);
+
+function updateNavigation(focusHeading = false) {
+  const view = views.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'overview';
+  for (const id of views) byId(id).hidden = id !== view;
+  for (const link of document.querySelectorAll('nav a')) {
+    if (link.hash === '#' + view) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  }
+  if (focusHeading && !byId('dashboard').hidden) {
+    byId(view).querySelector('h1')?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }
+}
+byId('home-new-mission').addEventListener('click', () => {
+  location.hash = '#missions';
+  updateNavigation();
+  if (byId('mission-form').hidden) byId('new-mission').click();
+  byId('mission-form').elements.title.focus();
+});
+window.addEventListener('hashchange', () => updateNavigation(!document.activeElement?.closest('#mission-form')));
 updateNavigation();
 const root = document.documentElement;
 root.dataset.theme = localStorage.getItem('hq-theme') || 'dark';

@@ -38,3 +38,14 @@ dialog::backdrop{background:#080b13b0}dialog form{margin:0}dialog .actions{justi
 .evidence td:first-child{min-width:12rem;overflow-wrap:anywhere}.evidence td:not(:first-child),.evidence th{white-space:nowrap}
 
 .evidence h5{font-size:1rem;margin:.3rem 0}.evidence .status-pill{display:inline-block;margin-bottom:.45rem}
+
+.brand{gap:.55rem}.brand .brand-mark{display:grid;place-items:center;width:2rem;height:2rem;border-radius:.5rem;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:.8rem}.brand strong{margin:0}
+nav a[aria-current=page]{background:var(--panel);box-shadow:inset .2rem 0 var(--accent);color:var(--accent)}
+.dashboard-view>h1,.dashboard-view>.section-head h1{font-size:clamp(1.7rem,3vw,2.6rem)}
+.home-header{margin-bottom:1.5rem}.home-header p{font-size:1.08rem}
+.home-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:1rem;margin-bottom:1.1rem}.home-grid .panel{margin:0;padding:clamp(1rem,2.5vw,1.6rem)}
+.home-primary{border-color:var(--accent)}.home-card-top{display:flex;gap:.65rem;align-items:baseline;justify-content:space-between;flex-wrap:wrap}
+.home-grid p{max-width:38rem;margin-bottom:1.1rem}
+.button-link{display:inline-flex;align-items:center;background:var(--accent);color:var(--accent-ink);border:1px solid transparent;border-radius:.45rem;padding:.55rem .75rem;font-weight:650;text-decoration:none;width:fit-content}
+.review-item{margin-top:.85rem;padding:1rem;border:1px solid var(--line);border-radius:.75rem;background:var(--ground)}.review-item h5{font-size:1.15rem}.review-item .actions{margin-top:.65rem}.home-activity .row{padding:.55rem 0}
+@media(max-width:720px){.home-grid{grid-template-columns:1fr}.home-header{margin:0 0 1rem}.home-header p{font-size:1rem}.home-grid .panel{padding:1rem}}

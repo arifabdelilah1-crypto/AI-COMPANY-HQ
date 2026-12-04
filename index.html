@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Company HQ</title><link rel="stylesheet" href="style.css?v=recipe-review"><script type="module" src="app.js?v=recipe-review"></script>
+<title>AI Company HQ</title><link rel="stylesheet" href="style.css?v=guided-hq"><script type="module" src="app.js?v=guided-hq"></script>
 </head>
 <body>
-<aside><a class="brand" href="#overview">AI<span>HQ</span> <strong>Company HQ</strong></a><nav hidden>
-<a href="#overview">Overview</a><a href="#missions">Missions</a><a href="#employees">Employees</a><a href="#portfolio">Portfolio</a>
+<aside><a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true">HQ</span><strong>AI Company HQ</strong></a><nav hidden>
+<a href="#overview">Home</a><a href="#review">Review drafts</a><a href="#missions">Missions</a><a href="#employees">Employees</a><a href="#portfolio">Portfolio</a>
 </nav><div class="aside-actions"><button id="theme" class="quiet" type="button">Switch theme</button><button id="logout" class="quiet" type="button" hidden>Sign out</button></div></aside>
 <main>
 <p id="notice" role="status" hidden></p>
@@ -17,9 +17,24 @@
 <button type="submit">Sign in</button></form>
 </section>
 <div id="dashboard" hidden>
-<header id="overview"><p class="label">CEO workspace</p><h1>Company overview</h1><p id="execution"></p></header>
-<div class="metrics" id="metrics"></div>
-<section id="missions" class="panel"><div class="section-head"><h2>Missions</h2><button id="new-mission" type="button" aria-controls="mission-form" aria-expanded="false">New mission</button></div>
+<section id="overview" class="dashboard-view" aria-labelledby="home-title">
+<header class="home-header"><h1 id="home-title" tabindex="-1">What needs your attention?</h1><p>Give Alex a goal, then review the work before it goes live.</p></header>
+<div class="home-grid">
+  <article class="panel home-primary"><div class="home-card-top"><h2>Review recipe refresh drafts</h2><span id="home-review-count" class="status-pill">Loading</span></div>
+  <p>See the proposed edits and the Search Console numbers behind them. You can approve or reject each draft in HQ.</p>
+  <a class="button-link" href="#review">Review drafts</a></article>
+  <article class="panel home-secondary"><div class="home-card-top"><h2>Give Alex a mission</h2></div>
+  <p>Tell Alex what you want to achieve. He’ll turn it into a draft plan you can review.</p>
+  <button id="home-new-mission" class="quiet" type="button">New mission</button></article>
+</div>
+<p id="execution" class="mission-meta"></p><div class="metrics" id="metrics"></div>
+<section class="panel home-activity"><h2>Recent activity</h2><div id="activity"></div></section>
+</section>
+<section id="review" class="dashboard-view" aria-labelledby="review-title" hidden>
+<header class="home-header"><h1 id="review-title" tabindex="-1">Review drafts</h1><p>Decide which recipe changes you want to keep. Your decisions are saved in HQ.</p></header>
+<div id="review-screen" class="panel evidence" aria-live="polite"></div>
+</section>
+<section id="missions" class="dashboard-view panel" hidden><div class="section-head"><h1 tabindex="-1">Missions</h1><button id="new-mission" type="button" aria-controls="mission-form" aria-expanded="false">New mission</button></div>
 <form id="mission-form" hidden><label>Title<input name="title" maxlength="120" required></label>
 <label>Objective<textarea name="objective" maxlength="4000" required></textarea></label>
 <div class="columns"><label>Department<select name="department_id" required></select></label>
@@ -27,9 +42,9 @@
 <button type="submit">Create mission</button></form><div class="mission-tools"><label>Search missions<input id="mission-search" type="search" placeholder="Title, objective, or department"></label>
 <label>Status<select id="mission-status"><option>All</option><option>Open</option><option>Completed</option><option>Cancelled</option></select></label>
 <p id="mission-count" aria-live="polite"></p></div><div id="mission-list"></div></section>
-<section id="employees" class="panel"><h2>Employees</h2><div class="grid" id="employee-list"></div></section>
-<section id="portfolio" class="panel"><h2>Business portfolio</h2><div class="grid" id="department-list"></div></section>
-<section class="panel"><h2>Recent activity</h2><div id="activity"></div></section>
+<section id="employees" class="dashboard-view panel" hidden><h1 tabindex="-1">Employees</h1><p>Edit the instructions each employee uses when drafting plans.</p><div class="grid" id="employee-list"></div></section>
+<section id="portfolio" class="dashboard-view panel" hidden><h1 tabindex="-1">Business portfolio</h1><div class="grid" id="department-list"></div></section>
+
 </div></main>
 <dialog id="gemini-dialog" aria-labelledby="gemini-title"><form method="dialog">
 <h2 id="gemini-title">Generate with Gemini</h2><p id="gemini-mission"></p>

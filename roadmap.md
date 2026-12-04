@@ -23,6 +23,8 @@ Last updated December 4, 2026.
 
 | Recipe refresh proposal review | Complete | Reviewed the three candidate pages and added independently reviewable drafts in HQ. Decisions are recorded without WordPress publishing. |
 
+| Guided HQ home and review queue | Complete | Added a clear starting page, one-click access to draft review, a pending count, and focused pages for missions, employees and the portfolio. |
+
 ## Next milestone — choose the first publishing test
 
 1. Review the three proposals inside the recipe refresh mission and record the CEO’s decisions.
