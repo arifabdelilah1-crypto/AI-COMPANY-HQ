@@ -36,3 +36,5 @@ dialog::backdrop{background:#080b13b0}dialog form{margin:0}dialog .actions{justi
 .evidence-scroll{overflow:auto;margin:.65rem 0}.evidence table{border-collapse:collapse;width:100%;font-size:.9rem}
 .evidence td,.evidence th{padding:.5rem .65rem;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
 .evidence td:first-child{min-width:12rem;overflow-wrap:anywhere}.evidence td:not(:first-child),.evidence th{white-space:nowrap}
+
+.evidence h5{font-size:1rem;margin:.3rem 0}.evidence .status-pill{display:inline-block;margin-bottom:.45rem}

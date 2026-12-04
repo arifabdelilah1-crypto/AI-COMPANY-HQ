@@ -1,6 +1,6 @@
 # AI Company HQ roadmap
 
-Last updated December 3, 2026.
+Last updated December 4, 2026.
 
 ## Milestone log
 
@@ -21,11 +21,13 @@ Last updated December 3, 2026.
 
 | Read-only Search Console evidence | Complete | Added a dated 28-day report to recipe missions, with a ranked review shortlist, source metrics, and per-site coverage. It reuses existing synced data and makes no model or WordPress calls. |
 
-## Next milestone — review the first recipe shortlist
+| Recipe refresh proposal review | Complete | Reviewed the three candidate pages and added independently reviewable drafts in HQ. Decisions are recorded without WordPress publishing. |
 
-1. Open the dated evidence in the recipe refresh mission and inspect the candidate pages and their search intent.
-2. Draft proposed title, snippet, or content changes against the source metrics.
-3. Have Daniel verify the evidence and ask the CEO to approve individual changes before publication.
+## Next milestone — choose the first publishing test
+
+1. Review the three proposals inside the recipe refresh mission and record the CEO’s decisions.
+2. Confirm the exact fields and scope of the first WordPress edit before publishing.
+3. Record the previous values and compare Search Console performance after the change has had time to settle.
 
 **Done when** the CEO can reproduce the ranking from linked records and authorize individual refreshes.
 

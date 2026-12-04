@@ -145,6 +145,47 @@ function showEvidence(container, report) {
   container.append(coverage);
 }
 
+function showRecipeProposals(container, missionId, proposals) {
+  container.replaceChildren(node('h4', 'Recipe refresh proposals'),
+    node('p', 'Approval records your decision in HQ. It does not publish to WordPress.', 'mission-meta'));
+  if (!proposals.length) container.append(node('p', 'No proposals have been prepared for this mission.'));
+  for (const proposal of proposals) {
+    const card = node('article', undefined, 'row');
+    const link = node('a', proposal.page_name);
+    link.href = proposal.page_url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const heading = node('h5');
+    heading.append(link);
+    const ctr = (100 * proposal.clicks / proposal.impressions).toFixed(2);
+    card.append(heading, node('span', proposal.status, 'status-pill'),
+      node('p', proposal.evidence_start + ' to ' + proposal.evidence_end + ' · ' +
+        new Intl.NumberFormat().format(proposal.impressions) + ' impressions · ' + ctr +
+        '% CTR · ' + proposal.observed_days + '/28 days observed', 'mission-meta'),
+      node('p', 'Current title: ' + proposal.current_title));
+    if (proposal.proposed_title) card.append(node('p', 'Proposed title: ' + proposal.proposed_title));
+    if (proposal.proposed_description) card.append(node('p', 'Proposed description: ' + proposal.proposed_description));
+    card.append(node('p', proposal.editorial_note));
+    if (proposal.status === 'Pending') {
+      const actions = node('div', undefined, 'actions');
+      for (const [label, decision] of [['Approve draft', 'Approved'], ['Reject draft', 'Rejected']]) {
+        actions.append(action(label, async () => {
+          const next = await request('/rest/v1/rpc/hq_recipe_proposals', {
+            mission: missionId, proposal: proposal.id, decision
+          });
+          showRecipeProposals(container, missionId, next);
+          const updated = byId('proposal-' + proposal.id);
+          updated?.focus();
+        }));
+      }
+      card.append(actions);
+    }
+    card.id = 'proposal-' + proposal.id;
+    card.tabIndex = -1;
+    container.append(card);
+  }
+}
+
 function renderMissions() {
   if (!dashboardData) return;
   const data = dashboardData;
@@ -194,7 +235,24 @@ function renderMissions() {
         loadEvidence.setAttribute('aria-expanded', String(!evidence.hidden));
       });
       loadEvidence.setAttribute('aria-expanded', 'false');
-      row.append(loadEvidence, evidence);
+      const proposals = node('section', undefined, 'evidence card');
+      proposals.hidden = true;
+      const review = action('Review refresh proposals', async () => {
+        if (!proposals.hidden) {
+          proposals.hidden = true;
+          review.textContent = 'Review refresh proposals';
+        } else {
+          showRecipeProposals(proposals, mission.id,
+            await request('/rest/v1/rpc/hq_recipe_proposals', { mission: mission.id }));
+          proposals.hidden = false;
+          review.textContent = 'Hide refresh proposals';
+        }
+        review.setAttribute('aria-expanded', String(!proposals.hidden));
+      });
+      review.setAttribute('aria-expanded', 'false');
+      const evidenceActions = node('div', undefined, 'actions');
+      evidenceActions.append(loadEvidence, review);
+      row.append(evidenceActions, evidence, proposals);
     }
     if (mission.status === 'Open') {
       const actions = node('div', undefined, 'actions');
@@ -258,7 +316,7 @@ function renderEmployees(data) {
     card.append(node('h3', department.name), node('p', department.stage));
     return card;
   });
-  const activityLabels = { generate_plan: 'Alex’s plan saved', create_mission: 'Mission created', close_mission: 'Mission closed', update_employee: 'Employee updated' };
+  const activityLabels = { review_recipe_proposal: 'Recipe proposal reviewed', generate_plan: 'Alex’s plan saved', create_mission: 'Mission created', close_mission: 'Mission closed', update_employee: 'Employee updated' };
   fill('activity', data.activity, (entry) => node('p',
     activityLabels[entry.action] + ' · ' + new Date(entry.created_at).toLocaleString(), 'row'), 'No activity yet.');
 }
