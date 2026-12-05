@@ -1,54 +1,58 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI Company HQ</title><link rel="stylesheet" href="style.css?v=agency-office"><link rel="stylesheet" href="office.css"><script type="module" src="app.js?v=agency-office"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache">
+<title>AI Company HQ</title>
+<link rel="stylesheet" href="hq.css?v=2026-12-05.1">
+<script type="module" src="hq.js?v=2026-12-05.1"></script>
 </head>
 <body>
-<aside><a class="brand" href="#overview"><span class="brand-mark" aria-hidden="true">HQ</span><strong>AI Company HQ</strong></a><nav hidden>
-<a href="#overview">Office</a><a href="#review">Review drafts</a><a href="#missions">Missions</a><a href="#employees">Employees</a><a href="#portfolio">Portfolio</a>
-</nav><div class="aside-actions"><button id="theme" class="quiet" type="button">Switch theme</button><button id="logout" class="quiet" type="button" hidden>Sign out</button></div></aside>
-<main>
-<p id="notice" role="status" hidden></p>
-<section id="signin" class="panel sign-in">
-<p class="label">CEO workspace</p><h1>Sign in to Company HQ</h1>
-<form id="login"><label>Email<input name="email" type="email" autocomplete="username" required></label>
-<label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-<button type="submit">Sign in</button></form>
-</section>
-<div id="dashboard" hidden>
-<section id="overview" class="dashboard-view" aria-labelledby="home-title">
-<header class="home-header office-heading"><div><h1 id="home-title" tabindex="-1">Agency office</h1><p>Select a room to see its team and open work.</p></div><a class="button-link" href="#review">Review drafts</a></header>
-<div id="agency-floor"></div>
-<div class="home-grid">
-  <article class="panel home-primary"><div class="home-card-top"><h2>Review recipe refresh drafts</h2><span id="home-review-count" class="status-pill">Loading</span></div>
-  <p>See the proposed edits and the Search Console numbers behind them. You can approve or reject each draft in HQ.</p>
-  <a class="button-link" href="#review">Review drafts</a></article>
-  <article class="panel home-secondary"><div class="home-card-top"><h2>Give Alex a mission</h2></div>
-  <p>Tell Alex what you want to achieve. He’ll turn it into a draft plan you can review.</p>
-  <button id="home-new-mission" class="quiet" type="button">New mission</button></article>
-</div>
-<p id="execution" class="mission-meta"></p><div class="metrics" id="metrics"></div>
-<section class="panel home-activity"><h2>Recent activity</h2><div id="activity"></div></section>
-</section>
-<section id="review" class="dashboard-view" aria-labelledby="review-title" hidden>
-<header class="home-header"><h1 id="review-title" tabindex="-1">Review drafts</h1><p>Decide which recipe changes you want to keep. Your decisions are saved in HQ.</p></header>
-<div id="review-screen" class="panel evidence" aria-live="polite"></div>
-</section>
-<section id="missions" class="dashboard-view panel" hidden><div class="section-head"><h1 tabindex="-1">Missions</h1><button id="new-mission" type="button" aria-controls="mission-form" aria-expanded="false">New mission</button></div>
-<form id="mission-form" hidden><label>Title<input name="title" maxlength="120" required></label>
-<label>Objective<textarea name="objective" maxlength="4000" required></textarea></label>
-<div class="columns"><label>Department<select name="department_id" required></select></label>
-<label>Priority<select name="priority"><option>Normal</option><option>High</option><option>Urgent</option></select></label></div>
-<button type="submit">Create mission</button></form><div class="mission-tools"><label>Search missions<input id="mission-search" type="search" placeholder="Title, objective, or department"></label>
-<label>Status<select id="mission-status"><option>All</option><option>Open</option><option>Completed</option><option>Cancelled</option></select></label>
-<p id="mission-count" aria-live="polite"></p></div><div id="mission-list"></div></section>
-<section id="employees" class="dashboard-view panel" hidden><h1 tabindex="-1">Employees</h1><p>Edit the instructions each employee uses when drafting plans.</p><div class="grid" id="employee-list"></div></section>
-<section id="portfolio" class="dashboard-view panel" hidden><h1 tabindex="-1">Business portfolio</h1><div class="grid" id="department-list"></div></section>
+<a class="skip" href="#main">Skip to content</a>
+<header class="topbar">
+  <a class="brand" href="#office"><span class="brand-mark" aria-hidden="true">HQ</span><strong>AI Company HQ</strong></a>
+  <nav id="topnav" aria-label="Main" hidden>
+    <a href="#office" data-route="office">Office</a>
+    <a href="#room/meeting" data-route="meeting">Meeting room <span id="nav-waiting" class="count" hidden></span></a>
+    <a href="#room/ceo" data-route="ceo">Alex’s office</a>
+    <a href="#team" data-route="team">Team</a>
+  </nav>
+  <div class="top-actions">
+    <button id="theme" class="quiet" type="button" >Theme</button>
+    <button id="logout" class="quiet" type="button" hidden>Sign out</button>
+  </div>
+</header>
 
-</div></main>
-<dialog id="gemini-dialog" aria-labelledby="gemini-title"><form method="dialog">
-<h2 id="gemini-title">Generate with Gemini</h2><p id="gemini-mission"></p>
-<p>This uses one approved model attempt. The mission, Alex’s instructions, and employee roles go to <strong id="provider-name">the selected provider</strong>. Continue only if they contain no personal, confidential, or sensitive information.</p>
-<div class="actions"><button value="cancel" class="quiet" autofocus>Cancel</button><button value="approve">Generate draft</button></div>
-</form></dialog></body></html>
+<p id="update-banner" class="update-banner" role="status" hidden>A newer version of HQ is available. <button id="reload" type="button">Reload</button></p>
+<p id="notice" role="status" hidden></p>
+
+<main id="main" tabindex="-1">
+  <section id="signin" class="panel sign-in" aria-labelledby="signin-title">
+    <p class="label">CEO workspace</p>
+    <h1 id="signin-title">Sign in to your agency</h1>
+    <p id="signin-route" class="muted" hidden></p>
+    <form id="login">
+      <label>Email<input name="email" type="email" autocomplete="username" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Enter the office</button>
+    </form>
+  </section>
+  <div id="app" hidden></div>
+</main>
+
+<nav id="bottomnav" class="bottomnav" aria-label="Quick" hidden>
+  <a href="#office" data-route="office"><span aria-hidden="true">⌂</span>Office</a>
+  <a href="#room/meeting" data-route="meeting"><span aria-hidden="true">✓</span>Waiting<b id="bottom-waiting" class="count" hidden></b></a>
+  <a href="#room/ceo" data-route="ceo"><span aria-hidden="true">＋</span>Mission</a>
+  <a href="#team" data-route="team"><span aria-hidden="true">☺</span>Team</a>
+</nav>
+
+<dialog id="provider-dialog" aria-labelledby="provider-title"><form method="dialog">
+  <h2 id="provider-title">Draft with a model</h2>
+  <p id="provider-mission" class="muted"></p>
+  <p>This uses <strong>one approved model run</strong> from the shared allowance. The mission, Alex’s instructions and the employee roles go to <strong id="provider-name">the provider</strong>. Continue only if they contain nothing personal, confidential or sensitive.</p>
+  <div class="actions end"><button value="cancel" class="quiet" autofocus>Cancel</button><button value="approve">Use one run</button></div>
+</form></dialog>
+</body>
+</html>

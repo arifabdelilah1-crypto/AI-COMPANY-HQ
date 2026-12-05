@@ -2,6 +2,10 @@
 
 The CEO workspace uses the existing Réseau de Control authentication and a private `company_hq` schema. It includes seven departments, five editable employee profiles, a mission register, and recent activity. Automated and paid execution default to paused.
 
+## Frontend
+
+`index.html` loads `hq.js` and `hq.css`. Routes: `#office`, `#room/<id>` (department, `ceo`, `meeting`), `#room/<id>/mission/<missionId>`, `#team`. Older hashes redirect. When you deploy, bump the version in `version.json`, `APP_VERSION` in `hq.js` and the `?v=` query strings in `index.html` together, so open tabs show the reload banner.
+
 ## Run
 
 Serve the repository root with a local static HTTP server. GitHub Pages publishes `main:/ (root)`. The browser uses a Supabase publishable key and holds the signed-in session in memory. Reloading requires signing in again.
