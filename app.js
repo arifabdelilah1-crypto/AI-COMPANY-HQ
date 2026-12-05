@@ -1,3 +1,5 @@
+import { renderOffice } from './office.js';
+
 const base = 'https://kuhxuovjlukxdzjnsyzt.supabase.co';
 const publishableKey = "sb_publishable_ONExiZZVqMmaEPkJfXGEPw_J1ohmmpV";
 const byId = (id) => document.getElementById(id);
@@ -105,6 +107,16 @@ async function refresh() {
   if (data.departments.some((department) => department.id === selection)) select.value = selection;
   renderMissions();
   renderEmployees(data);
+  renderOffice(byId('agency-floor'), data, (department, create) => {
+    byId('mission-search').value = department?.name ?? '';
+    byId('mission-status').value = 'All';
+    missionFilter = 'All';
+    renderMissions();
+    if (create) {
+      byId('home-new-mission').click();
+      if (department) byId('mission-form').elements.department_id.value = department.id;
+    } else location.hash = '#missions';
+  });
   loadReviewScreen();
 }
 

@@ -70,4 +70,3 @@ begin
   return outcome;
 end;
 $$;
-

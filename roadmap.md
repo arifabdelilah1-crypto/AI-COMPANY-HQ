@@ -1,6 +1,6 @@
 # AI Company HQ roadmap
 
-Last updated December 4, 2026.
+Last updated December 5, 2026.
 
 ## Milestone log
 
@@ -24,6 +24,8 @@ Last updated December 4, 2026.
 | Recipe refresh proposal review | Complete | Reviewed the three candidate pages and added independently reviewable drafts in HQ. Decisions are recorded without WordPress publishing. |
 
 | Guided HQ home and review queue | Complete | Added a clear starting page, one-click access to draft review, a pending count, and focused pages for missions, employees and the portfolio. |
+
+| Agency office floor | Complete | Added eight interactive offices, department contacts and mission counts, plus a meeting-room shortcut to reviews. |
 
 ## Next milestone — choose the first publishing test
 
