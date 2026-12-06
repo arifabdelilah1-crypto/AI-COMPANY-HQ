@@ -3,7 +3,7 @@
 // close_mission, update_employee), hq_recipe_proposals, hq_recipe_refresh_evidence and the
 // hq-alex-plan edge function. Draft approval only records a decision in HQ.
 
-export const APP_VERSION = '2026-12-06.1';
+export const APP_VERSION = '2026-12-06.2';
 const base = 'https://kuhxuovjlukxdzjnsyzt.supabase.co';
 const publishableKey = 'sb_publishable_ONExiZZVqMmaEPkJfXGEPw_J1ohmmpV';
 
@@ -280,6 +280,7 @@ function departmentRoom(roomId, focusMission) {
           el('a', { href: '#room/meeting', text: 'Open the meeting room' })) : null,
         needs.length ? el('ul', { class: 'waitlist' }, needs.map((item) => el('li', {}, el('span', { text: item.text }), el('a', { class: 'button sm', href: item.href, text: item.cta }))))
           : !drafts.length ? el('p', { class: 'muted', text: 'Nothing waiting in this room.' }) : null)),
+    roomId === 'youtube' ? youtubeProduction() : null,
     roomId === 'recipes' && missions.length ? el('section', { class: 'panel', 'aria-labelledby': 'gsc-title' },
       el('h2', { id: 'gsc-title', text: 'Search Console evidence' }),
       el('p', { class: 'muted small', text: 'Latest 28 days already synced for: ' + missions[0].title }), evidenceToggle(missions[0])) : null,
@@ -478,8 +479,75 @@ function ceoOffice() {
 
 function allowanceLine() {
   const runs = data.gemini_runs_remaining ?? 0;
-  return el('p', { class: 'muted small allowance' }, data.execution_paused ? 'Model runs paused. ' : runs + ' approved model run' + (runs === 1 ? '' : 's') + ' left (Gemini/DeepSeek). ',
-    'The rules-based planner is free and unlimited.');
+  const select = el('select', { 'aria-label': 'Requested model run allowance' },
+    [0,1,2,3,4,5].map((n) => el('option', { value: String(n), selected: n === Math.min(runs,5) || undefined, text: String(n) })));
+  const save = el('button', { type: 'button', class: 'quiet', text: 'Set model allowance', disabled: data.execution_paused || undefined });
+  save.addEventListener('click', () => {
+    if (!window.confirm('Allow up to ' + select.value + ' manual Gemini or DeepSeek attempts from existing provider credits?')) return;
+    perform(save, async () => {
+      const granted = await request('/rest/v1/rpc/hq_set_model_allowance', { attempts: Number(select.value) });
+      await reload();
+      return granted;
+    }, { success: 'Model allowance updated. HQ limits requests to five attempts per rolling 24 hours.' });
+  });
+  return el('section', { class: 'panel' },
+    el('p', { class: 'muted small allowance' }, data.execution_paused ? 'Model runs paused. ' : runs + ' approved model run' + (runs === 1 ? '' : 's') + ' left (Gemini/DeepSeek). ',
+      'The rules-based planner is free.'),
+    el('div', { class: 'actions' }, el('label', {}, 'Manual model runs', select), save));
+}
+
+async function youtubeRequest(body) {
+  const response = await fetch('https://pojvaicmeighnpxaixwa.supabase.co/functions/v1/hq-youtube-studio', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body), signal: AbortSignal.timeout(18000),
+  });
+  const output = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(output.message || 'YouTube Control could not be reached.');
+  return output;
+}
+
+function youtubeProduction() {
+  const output = el('div', { 'aria-live': 'polite' });
+  const link = el('a', { href: 'https://arifabdelilah1-crypto.github.io/youtube-control/#/stats',
+    target: '_blank', rel: 'noopener noreferrer', text: 'Open YouTube Control' });
+  const load = el('button', { type: 'button', class: 'quiet', text: 'Load channels' });
+  const show = async () => {
+    const channels = await youtubeRequest({ action: 'channels' });
+    if (!channels.length) { output.replaceChildren(el('p', { text: 'No channels found.' })); return; }
+    output.replaceChildren(...channels.map((channel) => {
+      const connected = channel.connected && channel.token_ready;
+      const auto = connected && channel.youtube_only;
+      const status = !connected ? 'Disconnected' : auto ? 'YouTube-only scheduling available'
+        : channel.schedule_enabled ? 'Review mode · schedule has other destinations or is incomplete' : 'Review mode · schedule disabled';
+      const row = el('article', { class: 'mission' }, el('h3', { text: channel.title }),
+        el('p', { class: 'muted small', text: status + (channel.timezone ? ' · ' + channel.timezone : '') + ' · ' + channel.pending + ' queued' }));
+      if (!connected) return row;
+      const controls = el('div', { class: 'actions' });
+      for (const [automatic,label] of [[false,'Generate for review'],[true,'Generate and auto-schedule']]) {
+        if (automatic && !auto) continue;
+        const button = el('button', { type: 'button', class: automatic ? '' : 'quiet', text: label,
+          disabled: data.execution_paused || channel.pending > 0 || undefined });
+        button.addEventListener('click', () => {
+          const message = 'Queue one short video for ' + channel.title + ' from a saved idea? Production can use existing model credits. ' +
+            (automatic ? 'If rendering checks pass, it can be scheduled publicly on YouTube.' : 'This order will wait for publishing review.');
+          if (!window.confirm(message)) return;
+          const requestId = crypto.randomUUID();
+          perform(button, async () => {
+            await youtubeRequest({ action: 'queue', channel: channel.id, request_id: requestId, confirmed: true, automatic });
+            row.append(el('p', { text: automatic ? 'Queued. YouTube Control will render and schedule it if checks pass.' : 'Queued for production and review.' }));
+            controls.replaceChildren();
+          });
+        });
+        controls.append(button);
+      }
+      row.append(controls);
+      return row;
+    }));
+  };
+  load.addEventListener('click', () => perform(load, show, { working: 'Checking YouTube channels…' }));
+  return el('section', { class: 'panel' }, el('h2', { text: 'YouTube production' }),
+    el('p', { class: 'muted', text: 'Queue one video from an unused saved idea. HQ limits orders to three per 24 hours and one per channel.' }),
+    el('div', { class: 'actions' }, load, link), output);
 }
 
 function newMissionForm(fixedDepartment) {
