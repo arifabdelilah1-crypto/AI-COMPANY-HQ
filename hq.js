@@ -3,7 +3,7 @@
 // close_mission, update_employee), hq_recipe_proposals, hq_recipe_refresh_evidence and the
 // hq-alex-plan edge function. Draft approval only records a decision in HQ.
 
-export const APP_VERSION = '2026-12-05.1';
+export const APP_VERSION = '2026-12-06.1';
 const base = 'https://kuhxuovjlukxdzjnsyzt.supabase.co';
 const publishableKey = 'sb_publishable_ONExiZZVqMmaEPkJfXGEPw_J1ohmmpV';
 
@@ -30,7 +30,8 @@ const ROOMS = [
     purpose: 'Planned department: nails, lashes and wigs stores.' },
 ];
 const LEGACY = { overview: 'office', review: 'room/meeting', missions: 'room/ceo', employees: 'team', portfolio: 'office' };
-const ACTIVITY = { review_recipe_proposal: 'Draft decision recorded', generate_plan: 'Alex saved a plan',
+const ACTIVITY = {
+  approve_mission_plan: 'Mission plan approved', request_mission_plan_changes: 'Changes requested for mission plan', review_recipe_proposal: 'Draft decision recorded', generate_plan: 'Alex saved a plan',
   create_mission: 'Mission created', close_mission: 'Mission closed', update_employee: 'Employee instructions updated' };
 
 const $ = (id) => document.getElementById(id);
@@ -104,10 +105,15 @@ const pendingDrafts = (missionId) => (proposals[missionId] || []).filter((p) => 
 const allPendingDrafts = () => Object.entries(proposals).flatMap(([missionId, list]) =>
   list.filter((p) => p.status === 'Pending').map((p) => ({ ...p, missionId })));
 
+const planReview = (mission) => data.plan_reviews?.[mission.id];
+const planPending = (mission) => Boolean(data.plans?.[mission.id] && !planReview(mission)?.decision);
+
 function missionState(mission) {
   if (mission.status === 'Completed') return { label: 'Complete', tone: 'done' };
   if (mission.status === 'Cancelled') return { label: 'Cancelled', tone: 'muted' };
-  if (data.plans?.[mission.id]) return { label: 'Plan ready for review', tone: 'review' };
+  if (planReview(mission)?.decision === 'Approved') return { label: 'Plan approved', tone: 'done' };
+  if (planReview(mission)?.decision === 'Changes requested') return { label: 'Changes requested', tone: 'wait' };
+  if (planPending(mission)) return { label: 'Plan ready for review', tone: 'review' };
   return { label: 'Waiting for a plan', tone: 'wait' };
 }
 
@@ -119,9 +125,11 @@ function waitingItems() {
     detail: 'Recipe refresh proposals with Search Console evidence', href: '#room/meeting', cta: 'Review drafts' });
   for (const mission of data.missions.filter((m) => m.status === 'Open')) {
     const room = mission.department_id;
-    if (data.plans?.[mission.id]) items.push({ room, text: 'Alex’s plan is ready: ' + mission.title,
+    if (planPending(mission)) items.push({ room, text: 'Alex’s plan is ready: ' + mission.title,
       detail: departmentName(room), href: '#room/' + room + '/mission/' + mission.id, cta: 'Review plan' });
-    else items.push({ room, text: 'Needs a plan: ' + mission.title, detail: departmentName(room),
+    else if (planReview(mission)?.decision === 'Changes requested') items.push({ room, text: 'Needs a revised plan: ' + mission.title,
+      detail: departmentName(room), href: '#room/' + room + '/mission/' + mission.id, cta: 'Open mission' });
+    else if (!data.plans?.[mission.id]) items.push({ room, text: 'Needs a plan: ' + mission.title, detail: departmentName(room),
       href: '#room/' + room + '/mission/' + mission.id, cta: 'Ask Alex to plan' });
   }
   return items;
@@ -295,13 +303,7 @@ function missionCard(mission, expanded = false) {
     el('p', { class: 'muted small', text: departmentName(mission.department_id) + ' · ' + mission.priority + ' priority' + (mission.created_at ? ' · created ' + new Date(mission.created_at).toLocaleDateString() : '') }),
     el('p', { class: 'objective', text: mission.objective }));
   if (plan) {
-    const details = el('details', { class: 'plan', open: expanded || undefined },
-      el('summary', { text: 'Alex’s saved plan · ' + plan.mode }),
-      el('ol', {}, plan.assignments.map((a) => el('li', {}, el('strong', { text: a.owner }), el('p', { text: a.deliverable }),
-        el('p', { class: 'muted small', text: 'Done when: ' + a.acceptance }), a.dependency ? el('p', { class: 'muted small', text: 'Depends on: ' + a.dependency }) : null))),
-      plan.review ? el('p', { class: 'muted', text: plan.review }) : null,
-      el('p', { class: 'muted small', text: 'This is a proposed plan. Nothing in it has been executed.' }));
-    card.append(details);
+    card.append(savedPlanDetails(mission, expanded || planPending(mission) && mission.status === 'Open'));
   }
   if (mission.department_id === 'recipes') card.append(evidenceToggle(mission));
   if (mission.status === 'Open') {
@@ -320,6 +322,62 @@ function missionCard(mission, expanded = false) {
     if (unavailable) card.append(el('p', { class: 'muted small', text: data.execution_paused ? 'Model runs are paused. The free rules-based planner still works.' : 'No model runs left. The free rules-based planner still works.' }));
   }
   return card;
+}
+
+function savedPlanDetails(mission, expanded) {
+  const plan = data.plans[mission.id];
+  return el('details', { class: 'plan', open: expanded || undefined },
+    el('summary', { text: 'Alex’s saved plan · ' + plan.mode }),
+    el('ol', {}, plan.assignments.map((a) => el('li', {}, el('strong', { text: a.owner }), el('p', { text: a.deliverable }),
+      el('p', { class: 'muted small', text: 'Done when: ' + a.acceptance }),
+      a.dependency ? el('p', { class: 'muted small', text: 'Depends on: ' + a.dependency }) : null))),
+    plan.review ? el('p', { class: 'muted', text: plan.review }) : null,
+    planDecisionControls(mission));
+}
+
+function planDecisionControls(mission) {
+  const review = planReview(mission);
+  const stateId = 'plan-decision-' + mission.id;
+  if (review?.decision === 'Approved') return el('p', { id: stateId, tabindex: '-1', class: 'safety',
+    text: 'Plan approved. The assignments are ready for manual follow-up. HQ has not started them.' });
+  if (review?.decision === 'Changes requested') return el('div', { id: stateId, tabindex: '-1' },
+    el('p', { class: 'safety', text: 'Changes requested. Generate a revised plan to bring it back for review.' }),
+    el('p', { text: review.feedback }));
+  if (mission.status !== 'Open' || !review?.revision) return null;
+  const note = el('textarea', { maxlength: '1000', rows: '3', placeholder: 'What should change in this plan?' });
+  const form = el('form', { hidden: true }, el('label', {}, 'Revision feedback (required)', note));
+  const revise = el('button', { type: 'button', class: 'quiet', text: 'Request changes', 'aria-expanded': 'false' });
+  const submit = el('button', { type: 'submit', text: 'Send feedback' });
+  const save = (button, decision, feedback) => perform(button, async () => {
+    try {
+      await request('/rest/v1/rpc/hq_review_mission_plan', { mission: mission.id, revision: review.revision, decision, feedback });
+    } catch (error) {
+      if (token && /plan changed|already been reviewed|no longer open/i.test(error.message)) await reload().catch(() => {});
+      throw error;
+    }
+    await reload();
+    const target = document.getElementById(stateId) || document.getElementById('plan-review-heading');
+    target?.focus();
+  }, { working: 'Saving plan decision…', success: decision === 'Approved' ? 'Plan approved.' : 'Changes requested.' });
+  form.append(el('div', { class: 'actions' }, submit));
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!note.value.trim()) {
+      notice('Tell Alex what should change before sending feedback.', true);
+      note.focus();
+      return;
+    }
+    save(submit, 'Changes requested', note.value.trim());
+  });
+  revise.addEventListener('click', () => {
+    form.hidden = !form.hidden;
+    revise.setAttribute('aria-expanded', String(!form.hidden));
+    if (!form.hidden) note.focus();
+  });
+  return el('div', { class: 'plan-decision' },
+    el('p', { class: 'safety', text: 'Approval records your decision on this version. It does not start tasks or publish anything.' }),
+    el('div', { class: 'actions' },
+      el('button', { type: 'button', text: 'Approve plan', onclick: (e) => save(e.currentTarget, 'Approved', null) }), revise), form);
 }
 
 function evidenceToggle(mission) {
@@ -364,10 +422,12 @@ function meetingRoom() {
     pending.length ? pending.map((p) => draftCard(p)) : el('section', { class: 'panel' }, el('h2', { text: 'No drafts waiting' }),
       el('p', { class: 'muted', text: 'When the team prepares new drafts they appear here.' })),
     decided.length ? el('details', { class: 'panel closed' }, el('summary', { text: 'Decided drafts (' + decided.length + ')' }), decided.map((p) => draftCard(p))) : null,
-    el('section', { class: 'panel' }, el('h2', { text: 'Plans waiting for review' }),
-      (() => { const plans = data.missions.filter((m) => m.status === 'Open' && data.plans?.[m.id]);
-        return plans.length ? el('ul', { class: 'waitlist' }, plans.map((m) => el('li', {}, el('span', { text: m.title + ' · ' + departmentName(m.department_id) }),
-          el('a', { class: 'button sm', href: '#room/' + m.department_id + '/mission/' + m.id, text: 'Review plan' }))))
+    el('section', { class: 'panel' }, el('h2', { id: 'plan-review-heading', tabindex: '-1', text: 'Plans waiting for review' }),
+      (() => { const plans = data.missions.filter((m) => m.status === 'Open' && planPending(m));
+        return plans.length ? plans.map((m) => el('article', { class: 'mission' },
+          el('h3', { text: m.title }),
+          el('a', { href: '#room/' + m.department_id + '/mission/' + m.id, text: 'Open mission' }),
+          savedPlanDetails(m, true)))
           : el('p', { class: 'muted', text: 'No saved plans are waiting.' }); })()));
 }
 
@@ -396,7 +456,7 @@ function draftCard(p) {
 
 function ceoOffice() {
   const room = ROOMS[0];
-  const groups = [['Waiting for a plan', 'wait'], ['Plan ready for review', 'review'], ['Complete', 'done'], ['Cancelled', 'muted']];
+  const groups = [['Waiting for a plan', 'wait'], ['Plan ready for review', 'review'], ['Plan approved', 'done'], ['Changes requested', 'wait'], ['Complete', 'done'], ['Cancelled', 'muted']];
   const byState = (label) => data.missions.filter((m) => missionState(m).label === label);
   return el('div', { class: 'view room-view sand' },
     header('Alex’s office', 'Give Alex a mission. He turns it into a plan you can review.'),

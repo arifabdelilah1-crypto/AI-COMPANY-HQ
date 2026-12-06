@@ -29,6 +29,8 @@ Last updated December 5, 2026.
 
 | Office rebuild (v2026-12-05.1) | Complete | Rebuilt the frontend (`index.html`, `hq.js`, `hq.css`) around the office: a "Waiting for you" next action, a clickable floor plan with per-room badges, room pages (team, needs-you, missions, Search Console evidence, mission form fixed to that department), Alex’s office (new mission + status pipeline + activity), and a meeting-room approval desk showing what changes, why, the evidence, and what approval does. Mission states come only from backend data: Waiting for a plan, Plan ready for review, Complete, Cancelled. Old hash links (`#overview`, `#review`, `#missions`, `#employees`, `#portfolio`) redirect to the new rooms; `version.json` shows a reload banner in stale tabs; the old `app.js` now points cached pages to the current office. Phone layout uses a bottom bar. No backend or migration changes. Verified with a mocked-API browser test: legacy deep link through sign-in, room navigation, mission creation in the correct department, draft approval making only the `hq_recipe_proposals` call (no WordPress or model call), keyboard-only room entry, and phone layout. |
 
+- December 6, 2026. Added CEO decisions for exact mission plan revisions, with a review queue and approval history. Approved assignments remain available for manual follow-up.
+
 ## Next milestone — choose the first publishing test
 
 1. Review the three proposals inside the recipe refresh mission and record the CEO’s decisions.
