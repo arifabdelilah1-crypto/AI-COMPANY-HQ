@@ -33,6 +33,8 @@ Last updated December 5, 2026.
 
 - December 6, 2026. Added CEO-managed Gemini/DeepSeek allowances and YouTube Studio channel readiness with individually authorized production and next-slot scheduling for eligible channels. Trained Alex, Adam, and Daniel on the pilot workflow.
 
+- December 6, 2026. Added per-channel YouTube idea approval. Approved ideas enter production with a saved audit record, render and quality status, and automatic YouTube-only scheduling on eligible channels.
+
 ## Next milestone — choose the first publishing test
 
 1. Review the three proposals inside the recipe refresh mission and record the CEO’s decisions.

@@ -3,7 +3,7 @@
 // close_mission, update_employee), hq_recipe_proposals, hq_recipe_refresh_evidence and the
 // hq-alex-plan edge function. Draft approval only records a decision in HQ.
 
-export const APP_VERSION = '2026-12-06.2';
+export const APP_VERSION = '2026-12-06.3';
 const base = 'https://kuhxuovjlukxdzjnsyzt.supabase.co';
 const publishableKey = 'sb_publishable_ONExiZZVqMmaEPkJfXGEPw_J1ohmmpV';
 
@@ -506,6 +506,60 @@ async function youtubeRequest(body) {
   return output;
 }
 
+function youtubeOrderProgress(order) {
+  if (order.publish_status === 'published') return 'Published on YouTube';
+  if (order.publish_status === 'scheduled') return 'Scheduled on YouTube' +
+    (order.slot_at ? ' · ' + new Date(order.slot_at).toLocaleString() : '');
+  if (['queued','uploading'].includes(order.publish_status)) return 'YouTube scheduling in progress';
+  if (order.publish_status === 'failed') return 'YouTube scheduling failed · review in YouTube Control';
+  if (order.render_status === 'review') return 'Quality review needed' +
+    (order.failed_checks ? ' · ' + order.failed_checks + ' failed checks' : '');
+  if (order.render_status === 'ready') return order.publish === 'next'
+    ? 'Render ready · waiting for YouTube scheduling' : 'Render ready · publish in YouTube Control after review';
+  if (order.render_status === 'failed' || order.order_status === 'cancelled') return 'Stopped · review in YouTube Control';
+  if (order.order_status === 'started') return 'Production started';
+  return 'Approved · waiting for production';
+}
+
+function youtubeIdeaBoard(channel, region) {
+  const auto = channel.youtube_only;
+  const refresh = el('button', { type: 'button', class: 'quiet', text: 'Refresh progress' });
+  const board = el('div', { 'aria-live': 'polite' });
+  region.replaceChildren(refresh, board);
+  const load = async () => {
+    const { ideas, orders, pending } = await youtubeRequest({ action: 'ideas', channel: channel.id });
+    const production = orders.map((order) => el('li', {}, el('strong', { text: order.title }),
+      el('p', { class: 'muted small', text: youtubeOrderProgress(order) })));
+    const candidates = ideas.map((idea) => {
+      const approve = el('button', { type: 'button',
+        text: auto ? 'Approve idea and auto-schedule' : 'Approve idea for production',
+        disabled: data.execution_paused || pending > 0 || undefined });
+      // Keep the same request ID if a network failure leaves the result uncertain.
+      const requestId = crypto.randomUUID();
+      approve.addEventListener('click', () => {
+        const mode = auto ? 'If the video passes production checks, it can be scheduled on YouTube.'
+          : 'It will wait for publishing review.';
+        if (!window.confirm('Approve “' + idea.title + '” for ' + channel.title + '? Production may use existing model credits. ' + mode)) return;
+        perform(approve, async () => {
+          await youtubeRequest({ action: 'approve_idea', channel: channel.id, idea: idea.id,
+            request_id: requestId, confirmed: true, automatic: auto });
+          await load();
+        }, { working: 'Sending the approved idea to production…', success: 'Idea approved and queued.' });
+      });
+      return el('article', { class: 'mission' }, el('h4', { text: idea.title }),
+        idea.notes ? el('p', { class: 'muted', text: idea.notes }) : null, approve);
+    });
+    board.replaceChildren(el('h3', { text: 'Ideas to validate' }),
+      el('p', { class: 'muted small', text: auto
+        ? 'Passing videos can be scheduled in the next YouTube slot.' : 'This channel needs manual publishing review.' }),
+      ...(candidates.length ? candidates : [el('p', { text: 'No unused saved ideas for this channel.' })]),
+      el('h3', { text: 'Approved ideas in production' }),
+      production.length ? el('ul', {}, production) : el('p', { text: 'No ideas approved in HQ yet.' }));
+  };
+  refresh.addEventListener('click', () => perform(refresh, load, { working: 'Checking production progress…' }));
+  return load();
+}
+
 function youtubeProduction() {
   const output = el('div', { 'aria-live': 'polite' });
   const link = el('a', { href: 'https://arifabdelilah1-crypto.github.io/youtube-control/#/stats',
@@ -516,37 +570,26 @@ function youtubeProduction() {
     if (!channels.length) { output.replaceChildren(el('p', { text: 'No channels found.' })); return; }
     output.replaceChildren(...channels.map((channel) => {
       const connected = channel.connected && channel.token_ready;
-      const auto = connected && channel.youtube_only;
-      const status = !connected ? 'Disconnected' : auto ? 'YouTube-only scheduling available'
-        : channel.schedule_enabled ? 'Review mode · schedule has other destinations or is incomplete' : 'Review mode · schedule disabled';
+      const status = !connected ? 'Disconnected' : channel.youtube_only ? 'YouTube-only scheduling available'
+        : channel.schedule_enabled ? 'Manual publishing review · other destinations or incomplete schedule' : 'Manual publishing review · schedule disabled';
       const row = el('article', { class: 'mission' }, el('h3', { text: channel.title }),
         el('p', { class: 'muted small', text: status + (channel.timezone ? ' · ' + channel.timezone : '') + ' · ' + channel.pending + ' queued' }));
       if (!connected) return row;
-      const controls = el('div', { class: 'actions' });
-      for (const [automatic,label] of [[false,'Generate for review'],[true,'Generate and auto-schedule']]) {
-        if (automatic && !auto) continue;
-        const button = el('button', { type: 'button', class: automatic ? '' : 'quiet', text: label,
-          disabled: data.execution_paused || channel.pending > 0 || undefined });
-        button.addEventListener('click', () => {
-          const message = 'Queue one short video for ' + channel.title + ' from a saved idea? Production can use existing model credits. ' +
-            (automatic ? 'If rendering checks pass, it can be scheduled publicly on YouTube.' : 'This order will wait for publishing review.');
-          if (!window.confirm(message)) return;
-          const requestId = crypto.randomUUID();
-          perform(button, async () => {
-            await youtubeRequest({ action: 'queue', channel: channel.id, request_id: requestId, confirmed: true, automatic });
-            row.append(el('p', { text: automatic ? 'Queued. YouTube Control will render and schedule it if checks pass.' : 'Queued for production and review.' }));
-            controls.replaceChildren();
-          });
-        });
-        controls.append(button);
-      }
-      row.append(controls);
+      const region = el('section', { hidden: true });
+      const ideas = el('button', { type: 'button', class: 'quiet', text: 'Review ideas', 'aria-expanded': 'false' });
+      ideas.addEventListener('click', () => perform(ideas, async () => {
+        if (region.hidden) await youtubeIdeaBoard(channel, region);
+        region.hidden = !region.hidden;
+        ideas.setAttribute('aria-expanded', String(!region.hidden));
+        ideas.textContent = region.hidden ? 'Review ideas' : 'Hide ideas';
+      }));
+      row.append(ideas, region);
       return row;
     }));
   };
   load.addEventListener('click', () => perform(load, show, { working: 'Checking YouTube channels…' }));
   return el('section', { class: 'panel' }, el('h2', { text: 'YouTube production' }),
-    el('p', { class: 'muted', text: 'Queue one video from an unused saved idea. HQ limits orders to three per 24 hours and one per channel.' }),
+    el('p', { class: 'muted', text: 'Approve a saved idea for a channel. YouTube Control handles production and automated checks. HQ limits approvals to three per 24 hours and one per channel.' }),
     el('div', { class: 'actions' }, load, link), output);
 }
 

@@ -24,12 +24,14 @@ Deno.serve(async (request) => {
     const input=await request.json().catch(()=>({}));
     let result;
     if (input.action==='channels') result=await rpc(ytUrl,service,'Bearer '+service,'hq_youtube_channels',{});
-    else if (input.action==='queue' && input.confirmed===true && uuid.test(input.channel) &&
+    else if (input.action==='ideas' && uuid.test(input.channel)) {
+      result=await rpc(ytUrl,service,'Bearer '+service,'hq_youtube_idea_board',{channel:input.channel});
+    } else if (input.action==='approve_idea' && input.confirmed===true && uuid.test(input.channel) && uuid.test(input.idea) &&
         uuid.test(input.request_id) && typeof input.automatic==='boolean') {
       if (!auth.may_queue) return reply({message:'HQ execution is paused.'},409);
-      result=await rpc(ytUrl,service,'Bearer '+service,'hq_queue_video',
-        {channel:input.channel,actor:auth.actor,request_id:input.request_id,automatic:input.automatic});
-    } else return reply({message:'Choose a channel and confirm the video order.'},400);
+      result=await rpc(ytUrl,service,'Bearer '+service,'hq_approve_video_idea',
+        {channel:input.channel,actor:auth.actor,request_id:input.request_id,automatic:input.automatic,chosen_idea:input.idea});
+    } else return reply({message:'Choose a saved channel idea and confirm approval.'},400);
     const data=await result.json();
     if (!result.ok) return reply({message:data.code==='22023'?data.message:'YouTube Control could not complete the request.'},409);
     return reply(data);
