@@ -37,6 +37,8 @@ Last updated December 5, 2026.
 
 - December 7, 2026. Trained Emma (on-page and monitoring), Nora (off-page), and Lina (titles and metadata). Each has an initial recipe mission with Daniel assigned to verify evidence.
 
+- December 7, 2026. Connected the Recipe studio to read-only Réseau de Control reports for Search Console trends, GA4 referrals and indexing coverage.
+
 ## Next milestone — choose the first publishing test
 
 1. Review the three proposals inside the recipe refresh mission and record the CEO’s decisions.

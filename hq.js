@@ -3,7 +3,7 @@
 // close_mission, update_employee), hq_recipe_proposals, hq_recipe_refresh_evidence and the
 // hq-alex-plan edge function. Draft approval only records a decision in HQ.
 
-export const APP_VERSION = '2026-12-07.1';
+export const APP_VERSION = '2026-12-07.2';
 const base = 'https://kuhxuovjlukxdzjnsyzt.supabase.co';
 const publishableKey = 'sb_publishable_ONExiZZVqMmaEPkJfXGEPw_J1ohmmpV';
 
@@ -281,6 +281,7 @@ function departmentRoom(roomId, focusMission) {
         needs.length ? el('ul', { class: 'waitlist' }, needs.map((item) => el('li', {}, el('span', { text: item.text }), el('a', { class: 'button sm', href: item.href, text: item.cta }))))
           : !drafts.length ? el('p', { class: 'muted', text: 'Nothing waiting in this room.' }) : null)),
     roomId === 'youtube' ? youtubeProduction() : null,
+    roomId === 'recipes' ? recipeMonitor() : null,
     roomId === 'recipes' && missions.length ? el('section', { class: 'panel', 'aria-labelledby': 'gsc-title' },
       el('h2', { id: 'gsc-title', text: 'Search Console evidence' }),
       el('p', { class: 'muted small', text: 'Latest 28 days already synced for: ' + missions[0].title }), evidenceToggle(missions[0])) : null,
@@ -504,6 +505,34 @@ async function youtubeRequest(body) {
   const output = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(output.message || 'YouTube Control could not be reached.');
   return output;
+}
+
+function recipeMonitor() {
+  const out = el('div', { 'aria-live': 'polite' });
+  const open = el('button', { type: 'button', class: 'quiet', text: 'Load site monitoring' });
+  const link = el('a', { href: 'https://arifabdelilah1-crypto.github.io/reseau-de-control/', target: '_blank',
+    rel: 'noopener noreferrer', text: 'Open Réseau de Control' });
+  const number = (value) => value == null ? 'No rows' : new Intl.NumberFormat().format(value);
+  open.addEventListener('click', () => perform(open, async () => {
+    const report = await request('/rest/v1/rpc/hq_recipe_site_monitor', {});
+    out.replaceChildren(
+      el('p', { class: 'muted', text: report.start_date + ' to ' + report.end_date + ' · Compared with ' + report.previous_start + ' to ' + report.previous_end }),
+      el('h3', { text: 'Emma · Site monitoring' }),
+      table(['Recipe site','Search clicks','Prior clicks','Impressions','Search days (current / prior)','GA4 sessions','GA4 days','Indexed articles'],
+        report.sites.map((s) => [el('a', { href: 'https://' + s.domain + '/', target: '_blank', rel: 'noopener noreferrer', text: s.domain }),
+          number(s.clicks),number(s.prior_clicks),number(s.impressions),s.search_days+' / '+s.prior_search_days,
+          number(s.sessions),String(s.analytics_days),number(s.indexed)])),
+      el('p', { class: 'muted small', text: 'Coverage is days with synced rows out of 28. Indexed articles are the last recorded PASS verdicts, from a separate snapshot.' }),
+      el('h3', { text: 'Nora · Referral sources' }),
+      report.referrals.length ? table(['Recipe site','Referral source','Sessions'],
+        report.referrals.map((r) => [r.domain,r.source,number(r.sessions)]))
+        : el('p', { text: 'No synced referral rows for this window.' }),
+      el('p', { class: 'muted small', text: 'Referral sessions show traffic from a source. Verify individual backlinks before treating them as earned links.' }),
+      el('h3', { text: 'Lina · Title and description research' }),
+      el('p', { text: 'Open the Search Console evidence on a recipe mission, then visit the shortlisted pages to compare their live metadata.' }));
+  }, { working: 'Reading synced site reports…' }));
+  return el('section', { class: 'panel' }, el('h2', { text: 'Réseau de Control · read-only data' }),
+    el('div', { class: 'actions' }, open, link), out);
 }
 
 function youtubeOrderProgress(order) {
