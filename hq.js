@@ -3,7 +3,7 @@
 // close_mission, update_employee), hq_recipe_proposals, hq_recipe_refresh_evidence and the
 // hq-alex-plan edge function. Draft approval only records a decision in HQ.
 
-export const APP_VERSION = '2026-12-06.3';
+export const APP_VERSION = '2026-12-07.1';
 const base = 'https://kuhxuovjlukxdzjnsyzt.supabase.co';
 const publishableKey = 'sb_publishable_ONExiZZVqMmaEPkJfXGEPw_J1ohmmpV';
 
@@ -12,7 +12,7 @@ const publishableKey = 'sb_publishable_ONExiZZVqMmaEPkJfXGEPw_J1ohmmpV';
 const ROOMS = [
   { id: 'ceo', name: 'Alex’s office', short: 'CEO office', icon: '◆', tone: 'sand', team: ['alex', 'sarah'],
     purpose: 'Give Alex a mission and follow every mission’s status.' },
-  { id: 'recipes', name: 'Recipe & SEO studio', icon: '✿', tone: 'sage', team: ['emma', 'daniel'],
+  { id: 'recipes', name: 'Recipe & SEO studio', icon: '✿', tone: 'sage', team: ['emma', 'nora', 'lina', 'daniel'],
     purpose: 'Recipe blogs, Search Console evidence and refresh drafts.' },
   { id: 'youtube', name: 'YouTube studio', icon: '▶', tone: 'clay', team: ['adam', 'daniel'],
     purpose: 'Short Viral channels and video production missions.' },

@@ -35,6 +35,8 @@ Last updated December 5, 2026.
 
 - December 6, 2026. Added per-channel YouTube idea approval. Approved ideas enter production with a saved audit record, render and quality status, and automatic YouTube-only scheduling on eligible channels.
 
+- December 7, 2026. Trained Emma (on-page and monitoring), Nora (off-page), and Lina (titles and metadata). Each has an initial recipe mission with Daniel assigned to verify evidence.
+
 ## Next milestone — choose the first publishing test
 
 1. Review the three proposals inside the recipe refresh mission and record the CEO’s decisions.
